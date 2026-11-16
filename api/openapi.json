@@ -1,0 +1,6079 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MPP Dummy API",
+    "version": "0.2.0",
+    "description": "Development API MPP. Login memakai Basic Auth aplikasi sebelum email/password akun. API staff memakai Bearer session dan role/scope IPP. Swagger dilindungi Basic Auth yang sama."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Server yang sedang digunakan"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "GET /health",
+        "responses": {
+          "200": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "00 Health"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "GET /ready",
+        "responses": {
+          "200": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "00 Health"
+        ]
+      }
+    },
+    "/api/v1/ipp": {
+      "get": {
+        "summary": "GET /api/v1/ipp",
+        "responses": {
+          "200": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kodeIpp",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jenisId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ]
+      }
+    },
+    "/api/v1/jenis-layanan": {
+      "get": {
+        "summary": "GET semua jenis beserta jadwal; termasuk jenis tanpa layanan",
+        "parameters": [
+          {
+            "name": "kodeIpp",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal atau kode IPP tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jenis tidak ditemukan atau telah dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data atau perpindahan IPP jenis dengan layanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": " Publik/operator hanya melihat paket approved; Admin IPP melihat seluruh status miliknya; Super Admin seluruh IPP. Invalid token tetap 401.",
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ]
+      },
+      "post": {
+        "summary": "Buat jenis dan jadwal secara atomik",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTypeInput"
+              },
+              "example": {
+                "jenis_layanan": "Identitas Penduduk",
+                "kuota": 30,
+                "jadwal": [
+                  {
+                    "hari": "Senin",
+                    "jam_buka": "08:00",
+                    "jam_tutup": "15:00"
+                  }
+                ],
+                "kode_ipp": "2.12.01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal atau kode IPP tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jenis tidak ditemukan atau telah dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nama jenis layanan sudah digunakan pada IPP ini",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ],
+        "description": "Hanya Admin IPP. kode_ipp wajib dan harus sesuai IPP akun login; IPP lain ditolak 403. kode_gerai otomatis dari master IPP. Body: kode_ipp, jenis_layanan, kuota, jadwal, catatan opsional. Nama jenis layanan harus unik dalam IPP yang sama, tanpa membedakan kapital atau spasi tepi. Nama duplikat menghasilkan 409. Jenis yang sudah soft-delete tidak menghalangi pemakaian ulang nama."
+      }
+    },
+    "/api/v1/layanan": {
+      "get": {
+        "summary": "GET /api/v1/layanan",
+        "responses": {
+          "200": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kodeIpp",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jenisId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": " Publik/operator hanya melihat paket approved; Admin IPP melihat seluruh status miliknya; Super Admin seluruh IPP. Invalid token tetap 401.",
+        "tags": [
+          "07 Layanan dan Standar"
+        ]
+      },
+      "post": {
+        "summary": "Tambah layanan draft pada jenis IPP sendiri",
+        "description": "Perubahan menandai seluruh paket draft dan menyembunyikannya dari publik. Jangan kirim is_aktif pada POST; field ditolak 400. Layanan baru otomatis aktif, tetapi tidak dipublikasikan sebelum jenis approved. PUT tetap mendukung is_aktif.",
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateServiceInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "07 Layanan dan Standar"
+        ]
+      }
+    },
+    "/api/v1/pendaftaran": {
+      "post": {
+        "summary": "POST /api/v1/pendaftaran",
+        "responses": {
+          "201": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Created"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Tanggal/libur/kuota/katalog tidak lagi tersedia"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationRequest"
+              }
+            }
+          }
+        },
+        "tags": [
+          "09 Registration Demo"
+        ],
+        "description": " Pendaftaran kini mengecek ulang approval, revisi katalog, layanan aktif, hari jadwal, hari libur dan sisa kuota di transaksi. Tidak tersedia menghasilkan 409 tanpa mengambil kuota. Kuota satu slot per jenis unik/tanggal. Tidak membuat antrean/check-in. Token masyarakat opsional: jika valid, user_id diambil dari sesi untuk riwayat. Tanpa token menjadi guest. Body user_id ditolak. Akun tidak menyimpan NIK; NIK pemohon tetap diisi pada pendaftaran. User dan guest berbagi kuota yang sama."
+      }
+    },
+    "/api/v1/barcode/image": {
+      "post": {
+        "summary": "POST /api/v1/barcode/image",
+        "responses": {
+          "200": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "barcode_token"
+                ],
+                "properties": {
+                  "barcode_token": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{48}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "09 Registration Demo"
+        ]
+      }
+    },
+    "/api/v1/barcode/scan": {
+      "post": {
+        "summary": "POST /api/v1/barcode/scan",
+        "responses": {
+          "200": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Registration"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "barcode_token"
+                ],
+                "properties": {
+                  "barcode_token": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{48}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "09 Registration Demo"
+        ]
+      }
+    },
+    "/api/v1/jenis-layanan/{id}/jadwal": {
+      "put": {
+        "summary": "Ganti seluruh Schedule",
+        "description": "Development only. Jadwal belum dipakai untuk membatasi booking.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "jadwal"
+                ],
+                "properties": {
+                  "jadwal": {
+                    "type": "array",
+                    "maxItems": 7,
+                    "items": {
+                      "$ref": "#/components/schemas/Schedule"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ]
+      }
+    },
+    "/api/v1/layanan/{id}/standar-pelayanan": {
+      "get": {
+        "summary": "Baca Standard",
+        "description": "Development only. Jadwal belum dipakai untuk membatasi booking. Publik/operator hanya melihat paket approved; Admin IPP melihat seluruh status miliknya; Super Admin seluruh IPP. Invalid token tetap 401.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "07 Layanan dan Standar"
+        ]
+      },
+      "put": {
+        "summary": "Ganti seluruh Standard",
+        "description": "Development only. Jadwal belum dipakai untuk membatasi booking.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Standard"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "07 Layanan dan Standar"
+        ]
+      }
+    },
+    "/api/v1/jenis-layanan/{id}": {
+      "get": {
+        "summary": "Detail jenis beserta jadwal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal atau kode IPP tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jenis tidak ditemukan atau telah dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data atau perpindahan IPP jenis dengan layanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": " Publik/operator hanya melihat paket approved; Admin IPP melihat seluruh status miliknya; Super Admin seluruh IPP. Invalid token tetap 401.",
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ]
+      },
+      "put": {
+        "summary": "Ganti seluruh field editable dan jadwal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal atau kode IPP tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jenis tidak ditemukan atau telah dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nama jenis layanan sudah digunakan pada IPP ini",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ],
+        "description": " Nama jenis layanan harus unik dalam IPP yang sama, tanpa membedakan kapital atau spasi tepi. Nama duplikat menghasilkan 409. Jenis yang sudah soft-delete tidak menghalangi pemakaian ulang nama."
+      },
+      "delete": {
+        "summary": "Soft delete jenis; pertahankan layanan/riwayat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal atau kode IPP tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jenis tidak ditemukan atau telah dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data atau perpindahan IPP jenis dengan layanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ]
+      }
+    },
+    "/api/v1/ipp/{kodeIpp}/jenis-layanan": {
+      "get": {
+        "summary": "Semua jenis berdasarkan kode IPP, tanpa children kecuali jadwal",
+        "parameters": [
+          {
+            "name": "kodeIpp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal atau kode IPP tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jenis tidak ditemukan atau telah dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data atau perpindahan IPP jenis dengan layanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": " Publik/operator hanya melihat paket approved; Admin IPP melihat seluruh status miliknya; Super Admin seluruh IPP. Invalid token tetap 401.",
+        "tags": [
+          "06 Jenis Layanan dan Jadwal"
+        ]
+      }
+    },
+    "/api/v1/jenis-layanan/{id}/layanan": {
+      "get": {
+        "summary": "Semua layanan aktif berdasarkan jenis layanan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": " Publik/operator hanya melihat paket approved; Admin IPP melihat seluruh status miliknya; Super Admin seluruh IPP. Invalid token tetap 401.",
+        "tags": [
+          "07 Layanan dan Standar"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "summary": "Satu API login untuk Super Admin/Admin IPP/Operator",
+        "description": "Role dari akun, bukan body. Operator wajib memiliki satu penugasan aktif pada waktu Asia/Jakarta; login mencatat satu absensi per penugasan. Admin tidak memerlukan shift dan tidak memperoleh loket. Login operator menggantikan sesi operator sebelumnya. 10 percobaan/15 menit per kombinasi IP+email. Wajib Authorization: Basic base64(username:password) menggunakan credential aplikasi .env. Body tetap email/password akun. Tanpa Basic atau salah credential menghasilkan 401 sebelum validasi akun. Untuk operator, data mengikuti OperatorLoginData: email dari input login setelah verifikasi hash; NIP didekripsi (null bila tidak diisi); IPP dan shift berasal dari penugasan aktif. Tanggal adalah tanggal mulai penugasan, bukan tanggal kalender saat login setelah tengah malam. Semua waktu respons operator menggunakan Asia/Jakarta (+07:00). Respons Admin/Super Admin tetap seperti sebelumnya. Batas per IP+email: password salah ketiga mendapat 429 dan jeda 5 menit. Tiga login sukses mendapat 200; setelah sukses ketiga, login berikutnya ditolak 429 selama 5 menit. Setelah cooldown, counter dimulai ulang. Login berhasil mereset kegagalan password. Request 429 tidak membuat sesi/absensi. Wajib captcha_id dan captcha_answer. Ambil CAPTCHA baru untuk setiap percobaan; salah CAPTCHA/expired/replay menghasilkan 400 tanpa menambah counter password. CAPTCHA dicek sesudah pengecekan cooldown 429 dan sebelum bcrypt. CAPTCHA terpakai juga ketika password salah atau operator di luar shift. CAPTCHA dan counter login disimpan di Redis; kegagalan Redis menghasilkan 503 tanpa melewati pemeriksaan. Sesi dan absensi tetap PostgreSQL.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "examples": {
+                  "operator": {
+                    "summary": "Login operator pada shift malam",
+                    "value": {
+                      "statusCode": 200,
+                      "success": true,
+                      "message": "Success login",
+                      "data": {
+                        "accessToken": "TOKEN_HASIL_LOGIN",
+                        "tokenType": "Bearer",
+                        "expiresAt": "2026-11-16T12:53:31+07:00",
+                        "user": {
+                          "id": "ID_OPERATOR",
+                          "email": "ilham@mail.com",
+                          "nip": "1998040720050510001",
+                          "nama": "Ilham Akbar Syahputra",
+                          "role": "operator",
+                          "kodeIpp": "2.12.01",
+                          "ipp": "Dinas Kependudukan dan Catatan Sipil",
+                          "shift": "Malam",
+                          "tanggal": "2026-11-15",
+                          "mulai": "2026-11-15T20:00:00+07:00",
+                          "selesai": "2026-11-16T04:00:00+07:00"
+                        },
+                        "loketId": "ID_LOKET",
+                        "nomorLoket": "2",
+                        "jamMasuk": "2026-11-16T00:53:31+07:00"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan login, coba setelah 5 menit",
+            "headers": {
+              "Retry-After": {
+                "description": "Sisa jeda dalam detik, dibulatkan ke atas.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "success": false,
+                  "message": "Terlalu banyak percobaan login, coba setelah 5 menit",
+                  "data": {
+                    "retryAfterSeconds": 300
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis autentikasi tidak tersedia. Coba lagi setelah layanan pulih.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "example": {
+                  "statusCode": 503,
+                  "success": false,
+                  "message": "Layanan autentikasi sementara tidak tersedia, silakan coba lagi",
+                  "data": null
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BasicAuth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "summary": "Profil akun dan role dari session",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "authenticated",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "summary": "Revoke session; operator mencatat jam pulang",
+        "description": "Logout tetap tersedia setelah shift selama session belum kedaluwarsa. Expiry/browser ditutup tidak memalsukan jam pulang.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "authenticated",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/operator/context": {
+      "get": {
+        "summary": "Loket dari penugasan operator aktif",
+        "description": "Menolak Admin IPP/Super Admin. Shift dan penugasan diperiksa pada setiap request.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "operator",
+        "tags": [
+          "Absensi"
+        ]
+      }
+    },
+    "/api/v1/admin/pegawai": {
+      "post": {
+        "summary": "Tambah pegawai: Super Admin membuat Admin IPP; Admin IPP membuat operator",
+        "description": "Role ditentukan server. Super Admin wajib mengisi kode_ipp master tujuan dan hanya membuat Admin IPP. Admin IPP tidak boleh mengisi kode_ipp, hanya membuat operator pada IPP sendiri. Satu Admin IPP aktif per IPP; duplikat menghasilkan 409. Field role tidak diterima.",
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pegawai"
+        ]
+      },
+      "get": {
+        "summary": "List pegawai IPP sendiri",
+        "description": "Maksimal 200 item, urutan deterministik.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "Pegawai"
+        ]
+      }
+    },
+    "/api/v1/admin/loket": {
+      "post": {
+        "summary": "Tambah loket untuk IPP sendiri",
+        "description": "kode_ipp dan role bukan sumber otoritas body. Role operator dipaksakan server pada registrasi pegawai. Respons data hanya berisi namaIpp, kodeGerai, nomorLoket; tanpa id/kodeIpp/aktif.",
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoketInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Loket"
+        ]
+      },
+      "get": {
+        "summary": "List loket IPP sendiri",
+        "description": "Daftar loket milik Admin IPP: loketId, namaIpp, kodeGerai, nomorLoket. Gunakan loketId untuk loket_id pada penugasan.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "Loket"
+        ]
+      }
+    },
+    "/api/v1/admin/shift": {
+      "post": {
+        "summary": "Tambah shift untuk IPP sendiri",
+        "description": "kode_ipp dan role bukan sumber otoritas body. Role operator dipaksakan server pada registrasi pegawai. Respons create hanya namaIpp, namaShift, jamMulai, jamSelesai. ID shift tersedia melalui GET daftar shift. Nama shift unik per IPP (abaikan kapital/spasi tepi). Jam shift tidak boleh bertumpang tindih dengan shift lain pada IPP yang sama, termasuk lintas tengah malam. Jam akhir boleh sama dengan jam mulai shift berikutnya. Duplikat/bentrok menghasilkan 409.",
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nama shift sudah digunakan atau jam shift bentrok pada IPP ini."
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Shift & Penugasan"
+        ]
+      },
+      "get": {
+        "summary": "List shift IPP sendiri",
+        "description": "Maksimal 200 item, urutan deterministik.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "tags": [
+          "Shift & Penugasan"
+        ]
+      }
+    },
+    "/api/v1/admin/penugasan": {
+      "post": {
+        "summary": "Tambah penugasan untuk IPP sendiri",
+        "description": "Admin IPP membuat penugasan operator di IPP sendiri. Respons berisi ipp, nama, nomorLoket, shift, hari, tanggal, mulai, selesai; tanpa ID. Hari berasal dari tanggal mulai dalam Asia/Jakarta. Shift lintas tengah malam selesai pada hari berikutnya. Body request tidak berubah.",
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "ipp",
+                            "nama",
+                            "nomorLoket",
+                            "shift",
+                            "hari",
+                            "tanggal",
+                            "mulai",
+                            "selesai"
+                          ],
+                          "properties": {
+                            "ipp": {
+                              "type": "string"
+                            },
+                            "nama": {
+                              "type": "string"
+                            },
+                            "nomorLoket": {
+                              "type": "string"
+                            },
+                            "shift": {
+                              "type": "string"
+                            },
+                            "hari": {
+                              "type": "string"
+                            },
+                            "tanggal": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "mulai": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "selesai": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "statusCode": 201,
+                  "success": true,
+                  "message": "Success create Penugasan",
+                  "data": {
+                    "ipp": "Dinas Kependudukan dan Catatan Sipil",
+                    "nama": "Ilham Akbar Syahputra",
+                    "nomorLoket": "2",
+                    "shift": "malam",
+                    "hari": "Minggu",
+                    "tanggal": "2026-11-15",
+                    "mulai": "2026-11-15T20:00:00+07:00",
+                    "selesai": "2026-11-16T04:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Shift & Penugasan"
+        ]
+      },
+      "get": {
+        "summary": "List penugasan IPP sendiri",
+        "description": "Daftar penugasan pada IPP sendiri. Respons memuat nama IPP, pegawai, shift, hari Indonesia, serta mulai/selesai dalam Asia/Jakarta (+07:00). Filter tanggal opsional tetap tersedia.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "pegawaiId",
+                              "nama",
+                              "aktif",
+                              "kodeIpp",
+                              "ipp",
+                              "shift",
+                              "hari",
+                              "tanggal",
+                              "nomorLoket",
+                              "mulai",
+                              "selesai"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "pegawaiId": {
+                                "type": "string"
+                              },
+                              "nama": {
+                                "type": "string"
+                              },
+                              "aktif": {
+                                "type": "boolean"
+                              },
+                              "kodeIpp": {
+                                "type": "string"
+                              },
+                              "ipp": {
+                                "type": "string"
+                              },
+                              "shift": {
+                                "type": "string"
+                              },
+                              "hari": {
+                                "type": "string"
+                              },
+                              "tanggal": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "nomorLoket": {
+                                "type": "string"
+                              },
+                              "mulai": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "selesai": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "parameters": [
+          {
+            "name": "tanggal",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false
+          }
+        ],
+        "tags": [
+          "Shift & Penugasan"
+        ]
+      }
+    },
+    "/api/v1/admin/absensi": {
+      "get": {
+        "summary": "Rekap masuk/pulang dan loket IPP sendiri",
+        "description": "Jam masuk pertama per penugasan, logout terakhir, jumlah sesi. Jam pulang null berarti belum logout. Maksimal 200 item.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "parameters": [
+          {
+            "name": "tanggal",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false
+          }
+        ],
+        "tags": [
+          "Absensi"
+        ]
+      }
+    },
+    "/api/v1/admin/katalog": {
+      "get": {
+        "summary": "Paket draft/pending/rejected/approved untuk pengelola",
+        "description": "Admin hanya IPP sendiri, Super Admin semua. Memuat revision, statusVerifikasi, jenis, jadwal dan seluruh layanan.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp or super_admin",
+        "tags": [
+          "08 Pengajuan dan Persetujuan"
+        ]
+      }
+    },
+    "/api/v1/admin/pengajuan": {
+      "get": {
+        "summary": "Histori dan snapshot pengajuan katalog",
+        "description": "Admin hanya IPP sendiri; Super Admin semua. Maksimal 200 pengajuan terbaru.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp or super_admin",
+        "tags": [
+          "08 Pengajuan dan Persetujuan"
+        ]
+      }
+    },
+    "/api/v1/jenis-layanan/{id}/submit": {
+      "post": {
+        "summary": "Ajukan paket jenis beserta seluruh isi",
+        "description": "Tombol terpisah. Wajib ada jadwal, layanan aktif dengan persyaratan dan standar. Snapshot/revisi disimpan atomik. Revisi yang sudah diajukan harus diedit sebelum resubmit.",
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "08 Pengajuan dan Persetujuan"
+        ]
+      }
+    },
+    "/api/v1/admin/pengajuan/{id}/approve": {
+      "post": {
+        "summary": "Approve revisi pengajuan",
+        "description": "Reject wajib catatan tidak kosong. Memeriksa revisi terbaru di transaksi; pengajuan yang sudah berubah/superseded ditolak 409.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "super_admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "08 Pengajuan dan Persetujuan"
+        ]
+      }
+    },
+    "/api/v1/admin/pengajuan/{id}/reject": {
+      "post": {
+        "summary": "Reject revisi pengajuan",
+        "description": "Reject wajib catatan tidak kosong. Memeriksa revisi terbaru di transaksi; pengajuan yang sudah berubah/superseded ditolak 409.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "super_admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "08 Pengajuan dan Persetujuan"
+        ]
+      }
+    },
+    "/api/v1/layanan/{id}": {
+      "put": {
+        "summary": "Ganti layanan IPP sendiri",
+        "description": "Jenis tidak dapat dipindah melalui update. Status verifikasi seluruh paket kembali draft.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceInput"
+              }
+            }
+          }
+        },
+        "tags": [
+          "07 Layanan dan Standar"
+        ]
+      },
+      "delete": {
+        "summary": "Soft delete layanan IPP sendiri",
+        "description": "Mempertahankan histori; seluruh paket kembali draft dan perlu submit ulang.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi tidak ada/tidak valid/kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role/scope atau shift tidak mengizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan pada scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik data, jadwal atau revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-required-role": "admin_ipp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "07 Layanan dan Standar"
+        ]
+      }
+    },
+    "/api/v1/jenis-layanan/verifikasi": {
+      "post": {
+        "tags": [
+          "Pengajuan dan Persetujuan"
+        ],
+        "summary": "Verifikasi jenis layanan beserta isinya oleh Super Admin",
+        "description": "id adalah ID jenis layanan. Admin IPP harus submit paket lengkap terlebih dahulu. Memverifikasi pengajuan pending pada revisi terbaru; perubahan isi mengharuskan pengajuan ulang. Reject memerlukan catatan.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "status_verifikasi"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "ID jenis layanan, bukan ID pengajuan"
+                  },
+                  "status_verifikasi": {
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "rejected"
+                    ]
+                  },
+                  "catatan": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Wajib dan tidak boleh kosong untuk rejected; tidak perlu dikirim untuk approved."
+                  }
+                }
+              },
+              "examples": {
+                "approve": {
+                  "value": {
+                    "id": "{{jenis_id}}",
+                    "status_verifikasi": "approved"
+                  }
+                },
+                "reject": {
+                  "value": {
+                    "id": "{{jenis_id}}",
+                    "status_verifikasi": "rejected",
+                    "catatan": "Persyaratan belum lengkap"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil verifikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body/status/catatan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Belum login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Hanya Super Admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Tidak ada pengajuan pending atau revisi berubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jadwal": {
+      "get": {
+        "tags": [
+          "Jadwal & Availability"
+        ],
+        "summary": "Seluruh jadwal dan layanan publik per IPP",
+        "description": "Query kode_ipp wajib. Hanya jenis approved yang belum dihapus dan memiliki layanan aktif. Jadwal adalah pola mingguan, bukan bukti ketersediaan tanggal tertentu.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kode_ipp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ScheduleCalendar"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid"
+          },
+          "404": {
+            "description": "Data tidak ditemukan"
+          }
+        }
+      }
+    },
+    "/api/v1/jadwal/available": {
+      "get": {
+        "tags": [
+          "Jadwal & Availability"
+        ],
+        "summary": "Cek tanggal, kuota tersisa dan hari libur",
+        "description": "Waktu Asia/Jakarta. Tanggal lewat, hari tanpa jadwal, jam tutup hari ini, hari libur global/IPP, kuota 0/habis, atau layanan tidak aktif tidak available. Kuota dihitung dari pendaftaran booked per jenis/tanggal; cancelled tidak dihitung. Satu pendaftaran mengonsumsi satu slot per jenis unik, walaupun memilih beberapa layanan pada jenis yang sama. Hasil merupakan snapshot informasi, tidak menahan kuota; POST pendaftaran mengecek ulang atomik. available tingkat IPP true jika minimal satu jenis available.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kode_ipp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tanggal",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jenis_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DateAvailability"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid"
+          },
+          "404": {
+            "description": "Data tidak ditemukan"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/hari-libur": {
+      "get": {
+        "tags": [
+          "Hari Libur"
+        ],
+        "summary": "List hari libur — Super Admin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kode_ipp",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tanggal",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "description": "Filter kode_ipp menyertakan libur global dan libur IPP yang dipilih. Tanpa filter menampilkan semua.",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/HariLibur"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid"
+          },
+          "401": {
+            "description": "Belum login"
+          },
+          "403": {
+            "description": "Role tidak diizinkan"
+          },
+          "404": {
+            "description": "Data tidak ditemukan"
+          },
+          "409": {
+            "description": "Kuota/jadwal berubah atau data duplikat"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Hari Libur"
+        ],
+        "summary": "Tambah hari libur global/IPP — Super Admin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayInput"
+              }
+            }
+          }
+        },
+        "description": "Tanggal/keterangan wajib, kode_ipp opsional. Tidak membatalkan pendaftaran yang sudah dibuat; penambahan hanya menutup pemesanan berikutnya. Hari libur tidak disinkronkan otomatis dari kalender nasional.",
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/HariLibur"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid"
+          },
+          "401": {
+            "description": "Belum login"
+          },
+          "403": {
+            "description": "Role tidak diizinkan"
+          },
+          "404": {
+            "description": "Data tidak ditemukan"
+          },
+          "409": {
+            "description": "Kuota/jadwal berubah atau data duplikat"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/hari-libur/{id}": {
+      "put": {
+        "tags": [
+          "Hari Libur"
+        ],
+        "summary": "Update hari libur — Super Admin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/HariLibur"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid"
+          },
+          "401": {
+            "description": "Belum login"
+          },
+          "403": {
+            "description": "Role tidak diizinkan"
+          },
+          "404": {
+            "description": "Data tidak ditemukan"
+          },
+          "409": {
+            "description": "Kuota/jadwal berubah atau data duplikat"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Hari Libur"
+        ],
+        "summary": "Hapus hari libur — Super Admin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid"
+          },
+          "401": {
+            "description": "Belum login"
+          },
+          "403": {
+            "description": "Role tidak diizinkan"
+          },
+          "404": {
+            "description": "Data tidak ditemukan"
+          },
+          "409": {
+            "description": "Kuota/jadwal berubah atau data duplikat"
+          }
+        }
+      }
+    },
+    "/api/v1/pendaftaran/batal": {
+      "post": {
+        "tags": [
+          "Pendaftaran"
+        ],
+        "summary": "Batalkan pendaftaran dan kembalikan kuota",
+        "description": "Kepemilikan token barcode diperlukan. Idempotent: pembatalan berulang tidak mengembalikan kuota dua kali. Scan tetap hanya membaca data termasuk status cancelled.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRegistrationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid"
+          },
+          "401": {
+            "description": "Belum login"
+          },
+          "403": {
+            "description": "Role tidak diizinkan"
+          },
+          "404": {
+            "description": "Data tidak ditemukan"
+          },
+          "409": {
+            "description": "Kuota/jadwal berubah atau data duplikat"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pengajuan/verifikasi": {
+      "get": {
+        "tags": [
+          "Verifikasi Jenis Layanan"
+        ],
+        "summary": "List paket pending untuk verifikasi — Super Admin",
+        "description": "Khusus Super Admin. Ringkasan pengajuan pending revisi terbaru: kodeIpp, namaIpp, jenisLayanan dari snapshot submit, revision, pengajuanId, submittedAt WIB, statusVerifikasi. Tanpa children dan ID jenis.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kode_ipp",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar paket pending; kosong berupa []",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PendingVerification"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Query invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Belum login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Hanya Super Admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/captcha": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Buat CAPTCHA gambar 4 karakter",
+        "description": "Basic Auth aplikasi wajib. Gambar PNG 180x60. Jawaban tidak dikirim pada response. Berlaku 5 menit, terikat IP klien, sekali pakai. Maksimum 60 penerbitan per IP per 5 menit; challenge yang sudah dipakai tetap dihitung. CAPTCHA dan counter login disimpan di Redis; kegagalan Redis menghasilkan 503 tanpa melewati pemeriksaan. Sesi dan absensi tetap PostgreSQL.",
+        "security": [
+          {
+            "BasicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Challenge baru",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginCaptcha"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Basic Auth salah/tidak ada"
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan CAPTCHA"
+          },
+          "503": {
+            "description": "Redis autentikasi tidak tersedia. Coba lagi setelah layanan pulih.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "example": {
+                  "statusCode": 503,
+                  "success": false,
+                  "message": "Layanan autentikasi sementara tidak tersedia, silakan coba lagi",
+                  "data": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user/auth/register": {
+      "post": {
+        "tags": [
+          "User Masyarakat"
+        ],
+        "summary": "Registrasi masyarakat — langsung aktif",
+        "security": [
+          {
+            "BasicAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRegisterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Akun langsung aktif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input/CAPTCHA invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Basic Auth/token/kredensial salah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email sudah terdaftar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan tercapai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis tidak tersedia",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Semua field profil sesuai ERD. Tempat lahir teks, gender L/P, password 1–72 byte. Email HMAC, telepon AES-GCM, password bcrypt. Tidak menerima role/user_id. CAPTCHA baru wajib. Tidak otomatis login."
+      }
+    },
+    "/api/v1/user/auth/login": {
+      "post": {
+        "tags": [
+          "User Masyarakat"
+        ],
+        "summary": "Login masyarakat — terpisah dari pegawai",
+        "security": [
+          {
+            "BasicAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input/CAPTCHA invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Basic Auth/token/kredensial salah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Batas percobaan tercapai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis tidak tersedia",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Sesi Bearer user terpisah (prefix usr_), tidak mempunyai akses pegawai/admin. CAPTCHA dan counter Redis; tidak membutuhkan shift. TTL sesi 12 jam. Body email/password/captcha_id/captcha_answer."
+      }
+    },
+    "/api/v1/user/auth/captcha": {
+      "get": {
+        "tags": [
+          "User Masyarakat"
+        ],
+        "summary": "Buat CAPTCHA gambar 4 karakter",
+        "description": "Basic Auth aplikasi wajib. Gambar PNG 180x60. Jawaban tidak dikirim pada response. Berlaku 5 menit, terikat IP klien, sekali pakai. Maksimum 60 penerbitan per IP per 5 menit; challenge yang sudah dipakai tetap dihitung. CAPTCHA dan counter login disimpan di Redis; kegagalan Redis menghasilkan 503 tanpa melewati pemeriksaan. Sesi dan absensi tetap PostgreSQL.",
+        "security": [
+          {
+            "BasicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Challenge baru",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LoginCaptcha"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Basic Auth salah/tidak ada"
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan CAPTCHA"
+          },
+          "503": {
+            "description": "Redis autentikasi tidak tersedia. Coba lagi setelah layanan pulih.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "example": {
+                  "statusCode": 503,
+                  "success": false,
+                  "message": "Layanan autentikasi sementara tidak tersedia, silakan coba lagi",
+                  "data": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user/me": {
+      "get": {
+        "tags": [
+          "User Masyarakat"
+        ],
+        "summary": "Profil sendiri",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Basic Auth/token/kredensial salah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak diizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user/riwayat": {
+      "get": {
+        "tags": [
+          "User Masyarakat"
+        ],
+        "summary": "Riwayat pendaftaran sendiri",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Basic Auth/token/kredensial salah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak diizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Wajib token user. Hanya pendaftaran yang dibuat dengan sesi akun tersebut; guest tidak otomatis diklaim berdasarkan nama/NIK/email. Tidak menerima user_id sebagai sumber otoritas."
+      }
+    },
+    "/api/v1/user/auth/logout": {
+      "post": {
+        "tags": [
+          "User Masyarakat"
+        ],
+        "summary": "Logout masyarakat",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Basic Auth/token/kredensial salah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak diizinkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RegistrationRequest": {
+        "type": "object",
+        "required": [
+          "pemohon",
+          "tanggal_kunjungan",
+          "layanan_ids"
+        ],
+        "properties": {
+          "pemohon": {
+            "type": "object",
+            "required": [
+              "nama",
+              "nik"
+            ],
+            "properties": {
+              "nama": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "nik": {
+                "type": "string",
+                "pattern": "^[0-9]{16}$"
+              },
+              "telepon": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "alamat": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            }
+          },
+          "tanggal_kunjungan": {
+            "type": "string",
+            "format": "date"
+          },
+          "layanan_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "example": {
+          "pemohon": {
+            "nama": "Pemohon Dummy",
+            "nik": "0000000000000001",
+            "telepon": "080000000000",
+            "alamat": "Alamat dummy"
+          },
+          "tanggal_kunjungan": "2099-01-02",
+          "layanan_ids": [
+            "184526",
+            "295731",
+            "962048"
+          ]
+        }
+      },
+      "Envelope": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "success",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "nullable": true,
+            "description": "Payload sukses, map validasi, atau null untuk error tanpa detail/delete."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Service": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "jenisId": {
+            "type": "string"
+          },
+          "ipp": {
+            "type": "string"
+          },
+          "persyaratan": {
+            "type": "object",
+            "example": {
+              "uraian": "Dokumen persyaratan"
+            }
+          },
+          "jadwal": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleResponse"
+            }
+          },
+          "standarPelayanan": {
+            "type": "object",
+            "description": "JSON standar layanan: dapat berupa standar ringkas (waktu_menit,produk) atau 14 komponen MPP Digital."
+          },
+          "layanan": {
+            "type": "string"
+          },
+          "jenisLayanan": {
+            "type": "string"
+          },
+          "kodeIpp": {
+            "type": "string"
+          },
+          "kodeGerai": {
+            "type": "string"
+          },
+          "statusJenis": {
+            "type": "string"
+          },
+          "deskripsi": {
+            "type": "string"
+          },
+          "logoImg": {
+            "type": "string",
+            "nullable": true
+          },
+          "catatan": {
+            "type": "string",
+            "nullable": true
+          },
+          "estimasiDurasi": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "isAktif": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Registration": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pemohon": {
+            "type": "object",
+            "required": [
+              "nama",
+              "nik"
+            ],
+            "properties": {
+              "nama": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "nik": {
+                "type": "string",
+                "pattern": "^[0-9]{16}$"
+              },
+              "telepon": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "alamat": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            }
+          },
+          "tanggalKunjungan": {
+            "type": "string",
+            "format": "date"
+          },
+          "layanan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Service"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "booked_demo"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "development_dummy"
+            ]
+          },
+          "nomorAntrean": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Created": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Registration"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "barcodeToken": {
+                "type": "string"
+              },
+              "barcodeFormat": {
+                "type": "string",
+                "enum": [
+                  "CODE_128"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Schedule": {
+        "type": "object",
+        "required": [
+          "hari",
+          "jam_buka",
+          "jam_tutup"
+        ],
+        "properties": {
+          "hari": {
+            "type": "string",
+            "enum": [
+              "Senin",
+              "Selasa",
+              "Rabu",
+              "Kamis",
+              "Jumat",
+              "Sabtu",
+              "Minggu"
+            ]
+          },
+          "jam_buka": {
+            "type": "string",
+            "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+          },
+          "jam_tutup": {
+            "type": "string",
+            "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+          }
+        }
+      },
+      "Standard": {
+        "type": "object",
+        "required": [
+          "persyaratan",
+          "tatacara",
+          "waktu_penyelesaian",
+          "biaya",
+          "produk_layanan",
+          "pengelolaan_pengaduan",
+          "dasar_hukum",
+          "sarana_prasarana",
+          "kompetensi_pelaksana",
+          "pengawasan_internal",
+          "jumlah_pelaksana",
+          "jaminan_pelayanan",
+          "jaminan_keamanan_keselamatan",
+          "evaluasi_kinerja"
+        ],
+        "properties": {
+          "persyaratan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "tatacara": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "waktu_penyelesaian": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "biaya": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "produk_layanan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "pengelolaan_pengaduan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "dasar_hukum": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "sarana_prasarana": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "kompetensi_pelaksana": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "pengawasan_internal": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "jumlah_pelaksana": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "jaminan_pelayanan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "jaminan_keamanan_keselamatan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "evaluasi_kinerja": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "sumber": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "example": {
+          "persyaratan": "Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).",
+          "tatacara": "1. Melakukan pendaftaran melalui Aplikasi MPP Digital.\n2. Mengisi data pribadi pemohon.\n3. Mengisi data tempat bekerja.\n4. Aplikasi menarik data secara otomatis melalui database SISDMK dan SKP.\n5. Admin Layanan melakukan verifikasi terhadap data pemohon.\n6. Kepala DPMPTSP melakukan penandatanganan dokumen secara elektronik.\n7. Izin dapat dicetak mandiri oleh pemohon melalui Aplikasi MPP Digital.",
+          "waktu_penyelesaian": "5 (lima) hari kerja",
+          "biaya": "GRATIS",
+          "produk_layanan": "Perizinan Praktik Tenaga Kesehatan",
+          "pengelolaan_pengaduan": "Sarana Pengaduan \n1. Kotak Pengaduan dan Saran di Ruang \nPelayanan \n• Email: \npengaduan.dpmptsp.po@gmail.com \n• Website: \nhttp://dpmptsp.ponorogo.go.id \n• Facebook: dpmptsp.kab.ponorogo \n• SMS Center: 081332577080 \n• Telepon/Fax : (0352) 48553 \n• Instagram: @dpmptsp.ponorogo \n2. Prosedur/Mekanisme Pengaduan \n• Datang Langsung ke kantor, surat, \nemail, website, aplikasi Lapor SP4N, \nWA, Telepon, atau Kotak Pengaduan \nyang tersedia di kantor DPMPTSP, \ndata pengaduan yang disampaikan \nharus di lengkapi dengan identitas \npemohon. \n• Petugas pengaduan menerima \ndokumen pengaduan untuk diregister \n• Tim pengelolaan pengaduan menelaah \ndan mengklasifikasikan pengaduan\n• Tim pengelolaan pengaduan \nberkoordinasi dengan bidang teknis \nterkait \n• Bidang teknis menindaklanjuti \nmasalah pengaduan yang dimaksud \n• Tim pengelolaan pengaduan \nmemproses penyelesaian pengaduan \nberdasarkan tindak lanjut bidang \nteknis \n• Petugas pengaduan menyampaikan \ninformasi hasil pengaduan kepada \npemohon. \n3. Petugas Pengelolaan Pengaduan \nTim Pengelola Pengaduan Pelayanan Dinas \nPenanaman Modal dan Pelayanan Terpadu Satu \nPintu Kabupaten Ponorogo: \n• Penanggungjawab: Etik Mudarifah, \nS.STP, M.Si \n• Ketua: Myna Yudith Sudyastuti,ST \n• Anggota: Wikranti, S.Si \n• Anggota: Retno Dewi Cahyani, S.Sos, \nM.Si \n• Anggota: Sugeng Hariyogi, S.E, MM \n• Anggota: Sri Cahyaningrum \n• Anggota: Tohari \n• Anggota: Robitoh Al Faruq \n• Anggota: Danang Sasongko \n• Anggota: Sugiyanto \n• Anggota: Roudhotul Miul Hasanah, \nS.E \n• Anggota: Yanita Rahmasari, S.K.Pm \n• Anggota: Wiwik Ambarwati, S.I.Kom \n• Anggota: Mistini, S. Pd",
+          "dasar_hukum": "Undang-Undang Nomor 17 Tahun 2023 Tentang Kesehatan; Surat Edaran Menteri Kesehatan Republik Indonesia Nomor HK.02.01/MENKES/6/2024 tentang Penyelenggaraan Perizinan bagi Tenaga Medis dan Tenaga Kesehatan.",
+          "sarana_prasarana": "Alat Tulis Kantor; Komputer, Aplikasi Pelayanan dan Jaringan Komunikasi Data; Counter Layanan dan Gedung yang Representatif; Printer; Blanko Permohonan/checklist Persyaratan; Ruang tunggu dengan pendingin udara.",
+          "kompetensi_pelaksana": "Minimal SLTA; Menguasai Komputer; Mampu bekerja dalam tim; Teliti dan disiplin; Memahami peraturan perundangan yang berlaku.",
+          "pengawasan_internal": "Dilaksanakan oleh atasan langsung; Dilaksanakan secara continue; Konsisten dalam memberikan teguran dan sanksi; Hubungan kerja yang baik secara vertikal maupun horizontal.",
+          "jumlah_pelaksana": "Pejabat Fungsional: 1 Orang; Pelaksana: 2 Orang.",
+          "jaminan_pelayanan": "Diwujudkan dalam kualitas proses pelayanan dan produk pelayanan yang didukung oleh petugas yang berkompeten di bidang tugasnya dengan perilaku pelayanan yang terampil, cepat, tepat, hati-hati dan senyum, salam, sapa, sopan, santun dan tanpa biaya.",
+          "jaminan_keamanan_keselamatan": "Produk perizinan dapat dipertanggungjawabkan kebenaran dan keabsahannya.",
+          "evaluasi_kinerja": "Pengukuran dan penerapan 14 komponen standar pelayanan yang dilakukan 2 kali dalam setahun; Melakukan Survei Kepuasan Masyarakat 2 kali dalam setahun; Evaluasi pengembangan budaya kerja aparatur untuk mengetahui sejauh mana pola pikir, sikap, dan perilaku aparatur dalam melaksanakan tugas dan fungsinya.",
+          "sumber": "SPP DPMPTSP TAHUN 2025, bagian 3 PERIZINAN NON BERUSAHA MELALUI APLIKASI MPP DIGITAL, halaman PDF 11–13 (nomor cetak 8–10). Transkripsi untuk dummy; bukan integrasi SISDMK/SKP."
+        }
+      },
+      "TypeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kode_ipp",
+          "kode_gerai",
+          "jenis_layanan",
+          "kuota",
+          "jadwal"
+        ],
+        "properties": {
+          "kode_ipp": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "kode_gerai": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "jenis_layanan": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "kuota": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "catatan": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000,
+            "description": "Opsional; boleh tidak dikirim atau null."
+          },
+          "jadwal": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Schedule"
+            }
+          }
+        },
+        "example": {
+          "kode_ipp": "2.12.01",
+          "kode_gerai": "G01",
+          "jenis_layanan": "Jenis Layanan Uji Postman",
+          "kuota": 30,
+          "catatan": null,
+          "jadwal": [
+            {
+              "hari": "Senin",
+              "jam_buka": "08:00",
+              "jam_tutup": "15:00"
+            },
+            {
+              "hari": "Rabu",
+              "jam_buka": "08:00",
+              "jam_tutup": "15:00"
+            },
+            {
+              "hari": "Jumat",
+              "jam_buka": "08:00",
+              "jam_tutup": "15:00"
+            }
+          ]
+        }
+      },
+      "ServiceType": {
+        "type": "object",
+        "required": [
+          "id",
+          "jenisLayanan",
+          "kodeGerai",
+          "namaIpp",
+          "kuota",
+          "jadwal",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "jenisLayanan": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "kodeGerai": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "namaIpp": {
+            "type": "string",
+            "description": "Nama dari instansi_perangkat_daerah.ipp, bukan nilai hardcode."
+          },
+          "kuota": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "jadwal": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/ScheduleResponse"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "aktif",
+              "nonaktif"
+            ],
+            "description": "Dihitung saat request berdasarkan hari/jam Asia/Jakarta, bukan status yang dikirim klien."
+          }
+        }
+      },
+      "TypeListResponse": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "success",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "example": "Success get 25 Jenis Layanan"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceType"
+            }
+          }
+        }
+      },
+      "ScheduleResponse": {
+        "type": "object",
+        "required": [
+          "hari",
+          "jamBuka",
+          "jamTutup"
+        ],
+        "properties": {
+          "hari": {
+            "type": "string",
+            "enum": [
+              "Senin",
+              "Selasa",
+              "Rabu",
+              "Kamis",
+              "Jumat",
+              "Sabtu",
+              "Minggu"
+            ]
+          },
+          "jamBuka": {
+            "type": "string",
+            "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+          },
+          "jamTutup": {
+            "type": "string",
+            "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+          }
+        }
+      },
+      "StandardResponse": {
+        "type": "object",
+        "required": [
+          "persyaratan",
+          "tatacara",
+          "waktuPenyelesaian",
+          "biaya",
+          "produkLayanan",
+          "pengelolaanPengaduan",
+          "dasarHukum",
+          "saranaPrasarana",
+          "kompetensiPelaksana",
+          "pengawasanInternal",
+          "jumlahPelaksana",
+          "jaminanPelayanan",
+          "jaminanKeamananKeselamatan",
+          "evaluasiKinerja"
+        ],
+        "properties": {
+          "persyaratan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "tatacara": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "waktuPenyelesaian": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "biaya": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "produkLayanan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "pengelolaanPengaduan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "dasarHukum": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "saranaPrasarana": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "kompetensiPelaksana": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "pengawasanInternal": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "jumlahPelaksana": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "jaminanPelayanan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "jaminanKeamananKeselamatan": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "evaluasiKinerja": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "sumber": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "example": {
+          "persyaratan": "Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).",
+          "tatacara": "1. Melakukan pendaftaran melalui Aplikasi MPP Digital.\n2. Mengisi data pribadi pemohon.\n3. Mengisi data tempat bekerja.\n4. Aplikasi menarik data secara otomatis melalui database SISDMK dan SKP.\n5. Admin Layanan melakukan verifikasi terhadap data pemohon.\n6. Kepala DPMPTSP melakukan penandatanganan dokumen secara elektronik.\n7. Izin dapat dicetak mandiri oleh pemohon melalui Aplikasi MPP Digital.",
+          "waktuPenyelesaian": "5 (lima) hari kerja",
+          "biaya": "GRATIS",
+          "produkLayanan": "Perizinan Praktik Tenaga Kesehatan",
+          "pengelolaanPengaduan": "Sarana Pengaduan \n1. Kotak Pengaduan dan Saran di Ruang \nPelayanan \n• Email: \npengaduan.dpmptsp.po@gmail.com \n• Website: \nhttp://dpmptsp.ponorogo.go.id \n• Facebook: dpmptsp.kab.ponorogo \n• SMS Center: 081332577080 \n• Telepon/Fax : (0352) 48553 \n• Instagram: @dpmptsp.ponorogo \n2. Prosedur/Mekanisme Pengaduan \n• Datang Langsung ke kantor, surat, \nemail, website, aplikasi Lapor SP4N, \nWA, Telepon, atau Kotak Pengaduan \nyang tersedia di kantor DPMPTSP, \ndata pengaduan yang disampaikan \nharus di lengkapi dengan identitas \npemohon. \n• Petugas pengaduan menerima \ndokumen pengaduan untuk diregister \n• Tim pengelolaan pengaduan menelaah \ndan mengklasifikasikan pengaduan\n• Tim pengelolaan pengaduan \nberkoordinasi dengan bidang teknis \nterkait \n• Bidang teknis menindaklanjuti \nmasalah pengaduan yang dimaksud \n• Tim pengelolaan pengaduan \nmemproses penyelesaian pengaduan \nberdasarkan tindak lanjut bidang \nteknis \n• Petugas pengaduan menyampaikan \ninformasi hasil pengaduan kepada \npemohon. \n3. Petugas Pengelolaan Pengaduan \nTim Pengelola Pengaduan Pelayanan Dinas \nPenanaman Modal dan Pelayanan Terpadu Satu \nPintu Kabupaten Ponorogo: \n• Penanggungjawab: Etik Mudarifah, \nS.STP, M.Si \n• Ketua: Myna Yudith Sudyastuti,ST \n• Anggota: Wikranti, S.Si \n• Anggota: Retno Dewi Cahyani, S.Sos, \nM.Si \n• Anggota: Sugeng Hariyogi, S.E, MM \n• Anggota: Sri Cahyaningrum \n• Anggota: Tohari \n• Anggota: Robitoh Al Faruq \n• Anggota: Danang Sasongko \n• Anggota: Sugiyanto \n• Anggota: Roudhotul Miul Hasanah, \nS.E \n• Anggota: Yanita Rahmasari, S.K.Pm \n• Anggota: Wiwik Ambarwati, S.I.Kom \n• Anggota: Mistini, S. Pd",
+          "dasarHukum": "Undang-Undang Nomor 17 Tahun 2023 Tentang Kesehatan; Surat Edaran Menteri Kesehatan Republik Indonesia Nomor HK.02.01/MENKES/6/2024 tentang Penyelenggaraan Perizinan bagi Tenaga Medis dan Tenaga Kesehatan.",
+          "saranaPrasarana": "Alat Tulis Kantor; Komputer, Aplikasi Pelayanan dan Jaringan Komunikasi Data; Counter Layanan dan Gedung yang Representatif; Printer; Blanko Permohonan/checklist Persyaratan; Ruang tunggu dengan pendingin udara.",
+          "kompetensiPelaksana": "Minimal SLTA; Menguasai Komputer; Mampu bekerja dalam tim; Teliti dan disiplin; Memahami peraturan perundangan yang berlaku.",
+          "pengawasanInternal": "Dilaksanakan oleh atasan langsung; Dilaksanakan secara continue; Konsisten dalam memberikan teguran dan sanksi; Hubungan kerja yang baik secara vertikal maupun horizontal.",
+          "jumlahPelaksana": "Pejabat Fungsional: 1 Orang; Pelaksana: 2 Orang.",
+          "jaminanPelayanan": "Diwujudkan dalam kualitas proses pelayanan dan produk pelayanan yang didukung oleh petugas yang berkompeten di bidang tugasnya dengan perilaku pelayanan yang terampil, cepat, tepat, hati-hati dan senyum, salam, sapa, sopan, santun dan tanpa biaya.",
+          "jaminanKeamananKeselamatan": "Produk perizinan dapat dipertanggungjawabkan kebenaran dan keabsahannya.",
+          "evaluasiKinerja": "Pengukuran dan penerapan 14 komponen standar pelayanan yang dilakukan 2 kali dalam setahun; Melakukan Survei Kepuasan Masyarakat 2 kali dalam setahun; Evaluasi pengembangan budaya kerja aparatur untuk mengetahui sejauh mana pola pikir, sikap, dan perilaku aparatur dalam melaksanakan tugas dan fungsinya.",
+          "sumber": "SPP DPMPTSP TAHUN 2025, bagian 3 PERIZINAN NON BERUSAHA MELALUI APLIKASI MPP DIGITAL, halaman PDF 11–13 (nomor cetak 8–10). Transkripsi untuk dummy; bukan integrasi SISDMK/SKP."
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 72
+          },
+          "captcha_id": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "description": "captchaId dari GET auth/captcha."
+          },
+          "captcha_answer": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4,
+            "description": "Empat karakter pada gambar, kapital tidak dibedakan."
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "captcha_id",
+          "captcha_answer"
+        ]
+      },
+      "OperatorInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "nama": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "nip": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 50
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 72
+          },
+          "kode_ipp": {
+            "type": "string",
+            "description": "Wajib untuk Super Admin; tidak boleh dikirim Admin IPP."
+          }
+        },
+        "required": [
+          "nama",
+          "email",
+          "password"
+        ]
+      },
+      "GeraiInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kode_gerai": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kode_gerai",
+          "nama"
+        ]
+      },
+      "LoketInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kode_gerai": {
+            "type": "string"
+          },
+          "nomor_loket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kode_gerai",
+          "nomor_loket"
+        ]
+      },
+      "ShiftInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "nama": {
+            "type": "string"
+          },
+          "jam_mulai": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "jam_selesai": {
+            "type": "string",
+            "example": "15:00"
+          }
+        },
+        "required": [
+          "nama",
+          "jam_mulai",
+          "jam_selesai"
+        ]
+      },
+      "AssignmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pegawai_id": {
+            "type": "string"
+          },
+          "loket_id": {
+            "type": "string"
+          },
+          "shift_id": {
+            "type": "string"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "pegawai_id",
+          "loket_id",
+          "shift_id",
+          "tanggal"
+        ]
+      },
+      "ReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "catatan": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": []
+      },
+      "ServiceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "jenis_id": {
+            "type": "string"
+          },
+          "layanan": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deskripsi": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "estimasi_durasi": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "persyaratan": {
+            "type": "object"
+          },
+          "standar_pelayanan": {
+            "type": "object"
+          },
+          "is_aktif": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "jenis_id",
+          "layanan"
+        ]
+      },
+      "OperatorLoginUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "nip",
+          "nama",
+          "role",
+          "kodeIpp",
+          "ipp",
+          "shift",
+          "tanggal",
+          "mulai",
+          "selesai"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "nip": {
+            "type": "string",
+            "nullable": true
+          },
+          "nama": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "operator"
+            ]
+          },
+          "kodeIpp": {
+            "type": "string"
+          },
+          "ipp": {
+            "type": "string"
+          },
+          "shift": {
+            "type": "string"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          },
+          "mulai": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "selesai": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorLoginData": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresAt",
+          "user",
+          "loketId",
+          "nomorLoket",
+          "jamMasuk"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/OperatorLoginUser"
+          },
+          "loketId": {
+            "type": "string"
+          },
+          "nomorLoket": {
+            "type": "string"
+          },
+          "jamMasuk": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateTypeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kode_ipp",
+          "jenis_layanan",
+          "kuota",
+          "jadwal"
+        ],
+        "properties": {
+          "jenis_layanan": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "kuota": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "catatan": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000,
+            "description": "Opsional; boleh tidak dikirim atau null."
+          },
+          "jadwal": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/Schedule"
+            }
+          },
+          "kode_ipp": {
+            "type": "string",
+            "description": "Wajib dan harus sama dengan IPP Admin yang login."
+          }
+        },
+        "example": {
+          "kode_ipp": "2.12.01",
+          "kode_gerai": "G01",
+          "jenis_layanan": "Jenis Layanan Uji Postman",
+          "kuota": 30,
+          "catatan": null,
+          "jadwal": [
+            {
+              "hari": "Senin",
+              "jam_buka": "08:00",
+              "jam_tutup": "15:00"
+            },
+            {
+              "hari": "Rabu",
+              "jam_buka": "08:00",
+              "jam_tutup": "15:00"
+            },
+            {
+              "hari": "Jumat",
+              "jam_buka": "08:00",
+              "jam_tutup": "15:00"
+            }
+          ]
+        },
+        "description": "kode_ipp wajib sesuai akun Admin IPP. Kode gerai diambil dari master IPP. Catatan opsional."
+      },
+      "HolidayInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tanggal",
+          "keterangan"
+        ],
+        "properties": {
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          },
+          "kode_ipp": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tidak dikirim/null = global; isi kode IPP untuk libur khusus IPP."
+          },
+          "keterangan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "HariLibur": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          },
+          "kodeIpp": {
+            "type": "string",
+            "nullable": true
+          },
+          "keterangan": {
+            "type": "string"
+          }
+        }
+      },
+      "ScheduleService": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "layanan": {
+            "type": "string"
+          },
+          "estimasiDurasi": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      },
+      "ScheduleJenis": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "jenisLayanan": {
+            "type": "string"
+          },
+          "kuota": {
+            "type": "integer"
+          },
+          "jadwal": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hari": {
+                  "type": "string"
+                },
+                "jamBuka": {
+                  "type": "string"
+                },
+                "jamTutup": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "layanan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleService"
+            }
+          }
+        }
+      },
+      "ScheduleCalendar": {
+        "type": "object",
+        "properties": {
+          "kodeIpp": {
+            "type": "string"
+          },
+          "ipp": {
+            "type": "string"
+          },
+          "jenisLayanan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleJenis"
+            }
+          }
+        }
+      },
+      "AvailabilityJenis": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScheduleJenis"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kuotaTerpakai": {
+                "type": "integer"
+              },
+              "sisaKuota": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "alasan": {
+                "type": "string",
+                "enum": [
+                  "TERSEDIA",
+                  "TANGGAL_SUDAH_LEWAT",
+                  "HARI_LIBUR",
+                  "LAYANAN_TIDAK_TERSEDIA",
+                  "JAM_LAYANAN_SUDAH_TUTUP",
+                  "KUOTA_HABIS",
+                  "TIDAK_ADA_JADWAL"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "DateAvailability": {
+        "type": "object",
+        "properties": {
+          "kodeIpp": {
+            "type": "string"
+          },
+          "ipp": {
+            "type": "string"
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date"
+          },
+          "hari": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "hariLibur": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kodeIpp": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "keterangan": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "jenisLayanan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvailabilityJenis"
+            }
+          }
+        }
+      },
+      "CancelRegistrationInput": {
+        "type": "object",
+        "required": [
+          "barcode_token"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "barcode_token": {
+            "type": "string",
+            "minLength": 48,
+            "maxLength": 48
+          }
+        }
+      },
+      "CreateServiceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "jenis_id": {
+            "type": "string"
+          },
+          "layanan": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deskripsi": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "estimasi_durasi": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "persyaratan": {
+            "type": "object"
+          },
+          "standar_pelayanan": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "jenis_id",
+          "layanan"
+        ],
+        "description": "Input create tanpa is_aktif. Server menetapkan layanan baru aktif; publikasi tetap menunggu approval paket jenis."
+      },
+      "PendingVerification": {
+        "type": "object",
+        "required": [
+          "kodeIpp",
+          "namaIpp",
+          "jenisLayanan",
+          "revision",
+          "pengajuanId",
+          "submittedAt",
+          "statusVerifikasi"
+        ],
+        "properties": {
+          "kodeIpp": {
+            "type": "string"
+          },
+          "namaIpp": {
+            "type": "string"
+          },
+          "jenisLayanan": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pengajuanId": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "statusVerifikasi": {
+            "type": "string",
+            "enum": [
+              "pending"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginCaptcha": {
+        "type": "object",
+        "required": [
+          "captchaId",
+          "image",
+          "expiresAt"
+        ],
+        "properties": {
+          "captchaId": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "description": "PNG data URL; tampilkan langsung sebagai src elemen img."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserRegisterInput": {
+        "type": "object",
+        "required": [
+          "nama",
+          "alamat",
+          "email",
+          "jenis_kelamin",
+          "tempat_lahir",
+          "tanggal_lahir",
+          "nomor_telepon",
+          "password",
+          "captcha_id",
+          "captcha_answer"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "alamat": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "jenis_kelamin": {
+            "type": "string",
+            "enum": [
+              "L",
+              "P"
+            ]
+          },
+          "tempat_lahir": {
+            "type": "string",
+            "description": "Nama kota sebagai teks"
+          },
+          "tanggal_lahir": {
+            "type": "string",
+            "format": "date"
+          },
+          "nomor_telepon": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{8,15}$"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72
+          },
+          "captcha_id": {
+            "type": "string"
+          },
+          "captcha_answer": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "alamat": {
+            "type": "string"
+          },
+          "jenisKelamin": {
+            "type": "string"
+          },
+          "tempatLahir": {
+            "type": "string"
+          },
+          "tanggalLahir": {
+            "type": "string"
+          },
+          "nomorTelepon": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Dari input terverifikasi pada register/login; null saat GET profil karena database hanya menyimpan hash."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque",
+        "description": "Token acak hasil POST /auth/login. Bukan JWT; session disimpan dan dapat direvoke di PostgreSQL. Expiry 12 jam. Role/scope berasal dari server."
+      },
+      "BasicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Credential aplikasi dari BASIC_AUTH_USERNAME/BASIC_AUTH_PASSWORD. Username: mallpelayananpublikpng. Hanya untuk API login; bukan role pegawai. Isi melalui tombol Authorize."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Pegawai"
+    },
+    {
+      "name": "Shift & Penugasan"
+    },
+    {
+      "name": "Loket"
+    },
+    {
+      "name": "Absensi"
+    },
+    {
+      "name": "00 Health"
+    },
+    {
+      "name": "06 Jenis Layanan dan Jadwal"
+    },
+    {
+      "name": "07 Layanan dan Standar"
+    },
+    {
+      "name": "08 Pengajuan dan Persetujuan"
+    },
+    {
+      "name": "09 Registration Demo"
+    },
+    {
+      "name": "Pengajuan dan Persetujuan"
+    },
+    {
+      "name": "Jadwal & Availability"
+    },
+    {
+      "name": "Hari Libur"
+    },
+    {
+      "name": "Pendaftaran"
+    },
+    {
+      "name": "User Masyarakat"
+    }
+  ]
+}

@@ -1,0 +1,343 @@
+{
+  "info": {
+    "name": "MPP — 06 Jenis Layanan dan Jadwal (Auth v3 + Basic)",
+    "description": "List jenis tanpa children kecuali jadwal. Token Admin untuk melihat draft miliknya; publik hanya approved. Tambah/update menyembunyikan paket sampai submit+approve ulang. ID seed default mpp-digital, create menyimpan jenis_id baru. Jangan delete sebelum selesai menguji layanan/persetujuan. Pilih environment MPP Local — Per Fitur. Semua token/ID hasil request disimpan di environment yang sama, bukan collection variables. Body request snake_case; response data camelCase. Request create/update/delete mengubah data lokal; jalankan sesuai kebutuhan, bukan Run All semua collection.\nAuthorization ditampilkan pada level collection; request pengelola memakai Inherit auth from parent. Folder review memakai Bearer {{super_token}}. Login memakai Basic Auth; publik tetap No Auth. Token kosong menghasilkan 401; token valid dengan role salah 403.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.2.0"
+  },
+  "item": [
+    {
+      "name": "Baca",
+      "item": [
+        {
+          "name": "Direktori IPP",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/ipp",
+            "header": [],
+            "description": "\nAuthorization: No Auth secara eksplisit (login/publik atau uji 401).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List jenis IPP — pengelola",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/ipp/{{kode_ipp}}/jenis-layanan",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List jenis IPP — publik",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jenis-layanan?kodeIpp={{kode_ipp}}",
+            "header": [],
+            "description": "\nAuthorization: No Auth secara eksplisit (login/publik atau uji 401).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail jenis — pengelola",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tambah dan ubah",
+      "item": [
+        {
+          "name": "Tambah jenis + jadwal",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/jenis-layanan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_ipp\": \"{{kode_ipp}}\",\n  \"jenis_layanan\": \"Jenis Demo Approval {{$timestamp}}\",\n  \"kuota\": 30,\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Rabu\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Kamis\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Jumat\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "kode_ipp wajib sesuai Admin IPP login. kode_gerai otomatis dari master IPP; tidak perlu dikirim. Catatan opsional."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+                  "if (pm.response.code < 300) { const value=pm.response.json().data.id; pm.environment.set('created_jenis_id',value); }",
+                  "if (pm.response.code < 300) { pm.environment.set('jenis_id',pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update seluruh jenis + jadwal",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_ipp\": \"{{kode_ipp}}\",\n  \"kode_gerai\": \"{{kode_gerai}}\",\n  \"jenis_layanan\": \"Jenis Layanan Revisi Postman\",\n  \"kuota\": 35,\n  \"catatan\": \"Revisi dummy\",\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update jadwal saja",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/jadwal",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jadwal\": [\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"09:00\",\n      \"jam_tutup\": \"14:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hapus data uji — opsional, jangan gunakan ID seed",
+      "item": [
+        {
+          "name": "Soft delete jenis yang dibuat",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{created_jenis_id}}",
+            "header": [],
+            "description": "Hanya ID hasil create. Menghilangkan jenis dari list, mempertahankan layanan/riwayat. Jalankan setelah selesai pengujian fitur lainnya.\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bukti authorization — bukan operasi tambah data",
+      "item": [
+        {
+          "name": "Tanpa token tidak boleh tambah jenis — 401",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/jenis-layanan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_ipp\": \"{{kode_ipp}}\",\n  \"jenis_layanan\": \"Jenis Demo Approval {{$timestamp}}\",\n  \"kuota\": 30,\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Rabu\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Kamis\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Jumat\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "kode_ipp wajib sesuai Admin IPP login. kode_gerai otomatis dari master IPP; tidak perlu dikirim. Catatan opsional."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorization ditolak: HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Empat field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Super Admin tidak boleh tambah jenis — 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/jenis-layanan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_ipp\": \"{{kode_ipp}}\",\n  \"jenis_layanan\": \"Jenis Demo Approval {{$timestamp}}\",\n  \"kuota\": 30,\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Rabu\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Kamis\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Jumat\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "kode_ipp wajib sesuai Admin IPP login. kode_gerai otomatis dari master IPP; tidak perlu dikirim. Catatan opsional."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorization ditolak: HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('success false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Empat field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  }
+}

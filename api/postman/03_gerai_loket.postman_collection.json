@@ -1,0 +1,107 @@
+{
+  "info": {
+    "name": "MPP — 03 Gerai dan Loket (Auth v3 + Basic)",
+    "description": "Satu IPP mempunyai satu gerai yang disimpan di master IPP. Pilih gerai lewat GET /ipp; kelola beberapa loket menggunakan Admin IPP. Tidak ada API tambah gerai tersendiri.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.2.0"
+  },
+  "item": [
+    {
+      "name": "Gerai",
+      "item": [
+        {
+          "name": "List IPP + pilih gerai IPP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/ipp",
+            "header": [],
+            "description": "Kode gerai berada di master IPP. Pilih sesuai kode_ipp environment."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) { const ipp=pm.response.json().data.find(x=>x.kodeIpp===pm.environment.get('kode_ipp')); if (ipp) pm.environment.set('kode_gerai',ipp.kodeGerai); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Loket",
+      "item": [
+        {
+          "name": "List loket IPP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/loket",
+            "header": [],
+            "description": "GET daftar loket menyertakan loketId. Salin ID loket pilihan ke environment loket_id untuk penugasan. Respons POST tetap tanpa ID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah loket",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/loket",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_gerai\": \"{{kode_gerai}}\",\n  \"nomor_loket\": \"L{{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "GET daftar loket menyertakan loketId. Salin ID loket pilihan ke environment loket_id untuk penugasan. Respons POST tetap tanpa ID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  }
+}

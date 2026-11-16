@@ -1,0 +1,16 @@
+{
+  "statusCode": 200,
+  "success": true,
+  "message": "Success get Pengajuan Verifikasi",
+  "data": [
+    {
+      "kodeIpp": "2.12.01",
+      "namaIpp": "Dinas Kependudukan dan Catatan Sipil",
+      "jenisLayanan": "Layanan Kependudukan",
+      "revision": 4,
+      "pengajuanId": "0cd42290485713fc272b04ca5a1a5da507235f75893c2cc9eb7bed3176796265",
+      "submittedAt": "2026-11-16T03:00:39.81727+07:00",
+      "statusVerifikasi": "pending"
+    }
+  ]
+}

@@ -1,0 +1,340 @@
+{
+  "info": {
+    "name": "MPP — CRUD Jenis Layanan",
+    "description": "Jalankan berurutan. Membuat data uji dengan ID server, lalu mengubah dan soft delete data tersebut. Status aktif hanya pada jam buka (inklusif) hingga jam tutup (eksklusif), sesuai hari Asia/Jakarta. GET all tanpa pagination, detail layanan, meta, atau timestamp. Data sumber PDF/seed tidak dihapus. Response data memakai camelCase. Body create/update tetap snake_case seperti sebelumnya. Login Admin IPP lewat collection Authentication terlebih dahulu; pilih environment yang sama. Publik hanya melihat paket approved, sehingga seed pending tidak muncul tanpa token pengelola. Koleksi ini menargetkan Dukcapil (kode 2.12.01): login admin.2.12.01@mpp.local terlebih dahulu, bukan Admin DPMPTSP.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "created_jenis_id",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "basic_username",
+      "value": "mallpelayananpublikpng"
+    },
+    {
+      "key": "basic_password",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — GET semua jenis layanan",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/jenis-layanan",
+        "header": [],
+        "description": "Status dihitung otomatis dari jadwal Asia/Jakarta. ID dari server. Jangan kirim id/status. DELETE hanya soft delete data uji yang dibuat pada langkah CREATE.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });",
+              "pm.test('List message matches count', function () { const body=pm.response.json(); pm.expect(body.message).to.eql('Success get ' + body.data.length + ' Jenis Layanan'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 — GET jenis layanan seed",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/jenis-layanan/162407",
+        "header": [],
+        "description": "Status dihitung otomatis dari jadwal Asia/Jakarta. ID dari server. Jangan kirim id/status. DELETE hanya soft delete data uji yang dibuat pada langkah CREATE.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — CREATE jenis layanan uji",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/jenis-layanan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "kode_ipp wajib sesuai Admin IPP login. kode_gerai otomatis dari master IPP; tidak perlu dikirim. Catatan opsional.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kode_ipp\": \"{{kode_ipp}}\",\n  \"jenis_layanan\": \"Jenis Layanan Uji Postman\",\n  \"kuota\": 30,\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Rabu\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Jumat\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('created_jenis_id');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(true));",
+              "if (pm.response.code === 201) { pm.collectionVariables.set('created_jenis_id', pm.response.json().data.id); }",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — GET jenis layanan yang dibuat",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/jenis-layanan/{{created_jenis_id}}",
+        "header": [],
+        "description": "Status dihitung otomatis dari jadwal Asia/Jakarta. ID dari server. Jangan kirim id/status. DELETE hanya soft delete data uji yang dibuat pada langkah CREATE.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — UPDATE jenis layanan dan jadwal",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/v1/jenis-layanan/{{created_jenis_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Status dihitung otomatis dari jadwal Asia/Jakarta. ID dari server. Jangan kirim id/status. DELETE hanya soft delete data uji yang dibuat pada langkah CREATE.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kode_ipp\": \"2.12.01\",\n  \"kode_gerai\": \"G01\",\n  \"jenis_layanan\": \"Jenis Layanan Uji Diperbarui\",\n  \"kuota\": 35,\n  \"catatan\": \"Contoh update\",\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Rabu\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Jumat\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 — UPDATE jadwal saja",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/v1/jenis-layanan/{{created_jenis_id}}/jadwal",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Status dihitung otomatis dari jadwal Asia/Jakarta. ID dari server. Jangan kirim id/status. DELETE hanya soft delete data uji yang dibuat pada langkah CREATE.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jadwal\": [\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"09:00\",\n      \"jam_tutup\": \"14:00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 — DELETE jenis layanan uji",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/v1/jenis-layanan/{{created_jenis_id}}",
+        "header": [],
+        "description": "Status dihitung otomatis dari jadwal Asia/Jakarta. ID dari server. Jangan kirim id/status. DELETE hanya soft delete data uji yang dibuat pada langkah CREATE.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 — GET setelah delete — 404",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/jenis-layanan/{{created_jenis_id}}",
+        "header": [],
+        "description": "Status dihitung otomatis dari jadwal Asia/Jakarta. ID dari server. Jangan kirim id/status. DELETE hanya soft delete data uji yang dibuat pada langkah CREATE.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "pm.test('success flag', () => pm.expect(pm.response.json().success).to.eql(false));",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

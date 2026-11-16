@@ -1,0 +1,309 @@
+{
+  "info": {
+    "name": "MPP — User Masyarakat",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ambil CAPTCHA baru sebelum register dan login. Buka Visualize, isi captcha_answer. Register tidak otomatis login. Tanggal pelayanan dipilih melalui tanggal_kunjungan pada booking, bukan registrasi akun. Riwayat hanya milik akun; guest tidak ditautkan otomatis. Jangan Run All."
+  },
+  "item": [
+    {
+      "name": "Get CAPTCHA User",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/user/auth/captcha",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{basic_username}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{basic_password}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){const d=pm.response.json().data;pm.environment.set('captcha_id',d.captchaId);pm.environment.unset('captcha_answer');pm.visualizer.set('<img src=\"{{image}}\" width=\"360\"/><p>Isi captcha_answer pada environment lalu register/login.</p>',{image:d.image});}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register User",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/user/auth/register",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{basic_username}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{basic_password}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"Ilham\",\n  \"alamat\": \"Madiun\",\n  \"email\": \"{{user_email}}\",\n  \"jenis_kelamin\": \"L\",\n  \"tempat_lahir\": \"Madiun\",\n  \"tanggal_lahir\": \"1998-04-07\",\n  \"nomor_telepon\": \"081234567890\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201',()=>pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login User",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/user/auth/login",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{basic_username}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{basic_password}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code<300)pm.environment.set('user_token',pm.response.json().data.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profil User",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/user/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Riwayat User",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/user/riwayat",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Logout User",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/user/auth/logout",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Daftar Layanan — User Login",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/pendaftaran",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Daftar Layanan — Guest",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/pendaftaran",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

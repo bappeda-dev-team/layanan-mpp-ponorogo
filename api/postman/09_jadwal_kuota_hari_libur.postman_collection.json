@@ -1,0 +1,345 @@
+{
+  "info": {
+    "name": "MPP — Jadwal, Kuota & Hari Libur",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set jadwal_kode_ipp, jadwal_jenis_id, jadwal_layanan_id, tanggal_kunjungan. Katalog harus approved. Login Super Admin dari collection Auth sebelum CRUD libur. Add libur menutup tanggal yang sama; hapus libur untuk menguji pendaftaran. Pengecekan tanggal tidak memesan slot. Jalankan manual, bukan Run All."
+  },
+  "item": [
+    {
+      "name": "Jadwal & Availability",
+      "item": [
+        {
+          "name": "List Jadwal per IPP",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jadwal?kode_ipp={{jadwal_kode_ipp}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cek Tanggal Available — Seluruh Jenis",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jadwal/available?kode_ipp={{jadwal_kode_ipp}}&tanggal={{tanggal_kunjungan}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cek Tanggal Available — Jenis Dipilih",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jadwal/available?kode_ipp={{jadwal_kode_ipp}}&tanggal={{tanggal_kunjungan}}&jenis_id={{jadwal_jenis_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hari Libur — Super Admin",
+      "item": [
+        {
+          "name": "List Hari Libur",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/hari-libur",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Hari Libur Global",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/hari-libur",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggal\": \"{{tanggal_kunjungan}}\",\n  \"kode_ipp\": null,\n  \"keterangan\": \"Libur Dummy Pengujian\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if(pm.response.code<300)pm.environment.set('hari_libur_id',pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Hari Libur Khusus IPP",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/admin/hari-libur/{{hari_libur_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggal\": \"{{tanggal_kunjungan}}\",\n  \"kode_ipp\": \"{{jadwal_kode_ipp}}\",\n  \"keterangan\": \"Libur Khusus IPP Dummy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Hari Libur",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/admin/hari-libur/{{hari_libur_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pendaftaran & Kuota",
+      "item": [
+        {
+          "name": "Add Pendaftaran — Mengambil Kuota",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/pendaftaran",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\",\n    \"telepon\": \"\",\n    \"alamat\": \"\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if(pm.response.code<300)pm.environment.set('pendaftaran_id',pm.response.json().data.id);",
+                  "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scan Barcode — Baca Saja",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/barcode/scan",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"barcode_token\": \"{{barcode_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batal Pendaftaran — Kembalikan Kuota",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/pendaftaran/batal",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"barcode_token\": \"{{barcode_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

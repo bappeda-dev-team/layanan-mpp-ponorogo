@@ -1,0 +1,174 @@
+{
+  "info": {
+    "name": "MPP — 04 Shift dan Penugasan (Auth v3 + Basic)",
+    "description": "Admin IPP membuat shift dan menugaskan pegawai/loket IPP sendiri. Siapkan pegawai_id dan loket_id dari collection 02/03. Shift contoh sekitar waktu sekarang WIB, termasuk lintas tengah malam. Pilih environment MPP Local — Per Fitur. Semua token/ID hasil request disimpan di environment yang sama, bukan collection variables. Body request snake_case; response data camelCase. Request create/update/delete mengubah data lokal; jalankan sesuai kebutuhan, bukan Run All semua collection.\nAuthorization ditampilkan pada level collection; request pengelola memakai Inherit auth from parent. Folder review memakai Bearer {{super_token}}. Login memakai Basic Auth; publik tetap No Auth. Token kosong menghasilkan 401; token valid dengan role salah 403.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.2.0"
+  },
+  "item": [
+    {
+      "name": "Shift",
+      "item": [
+        {
+          "name": "List shift IPP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/shift",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah shift + jam/tanggal uji otomatis",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/shift",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Shift Uji Postman\",\n  \"jam_mulai\": \"{{jam_mulai}}\",\n  \"jam_selesai\": \"{{jam_selesai}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Respons create: namaIpp, namaShift, jamMulai, jamSelesai. Ambil ID melalui GET /api/v1/admin/shift dan isi shift_id untuk penugasan."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const start=new Date(Date.now()+7*3600000-5*60000); const end=new Date(Date.now()+7*3600000+60*60000);",
+                  "pm.environment.set('tanggal_penugasan',start.toISOString().slice(0,10));",
+                  "pm.environment.set('jam_mulai',start.toISOString().slice(11,16)); pm.environment.set('jam_selesai',end.toISOString().slice(11,16));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Penugasan",
+      "item": [
+        {
+          "name": "List seluruh penugasan IPP",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/penugasan",
+            "header": [],
+            "description": "Data berisi id, pegawaiId, nama, aktif, kodeIpp, ipp, shift, hari, tanggal, nomorLoket, mulai, selesai. Waktu WIB +07:00, hari bahasa Indonesia. Filter tanggal opsional."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List penugasan berdasarkan tanggal",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/penugasan?tanggal={{tanggal_penugasan}}",
+            "header": [],
+            "description": "Data berisi id, pegawaiId, nama, aktif, kodeIpp, ipp, shift, hari, tanggal, nomorLoket, mulai, selesai. Waktu WIB +07:00, hari bahasa Indonesia. Filter tanggal opsional."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah penugasan",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/penugasan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pegawai_id\": \"{{pegawai_id}}\",\n  \"loket_id\": \"{{loket_id}}\",\n  \"shift_id\": \"{{shift_id}}\",\n  \"tanggal\": \"{{tanggal_penugasan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Respons: ipp, nama, nomorLoket, shift, hari, tanggal, mulai, selesai; hari Indonesia dan waktu WIB. Tidak mengembalikan ID; ID penugasan tetap tersedia pada GET daftar penugasan."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  }
+}

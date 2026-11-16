@@ -1,0 +1,560 @@
+{
+  "info": {
+    "name": "MPP — 08 Pengajuan dan Persetujuan (Auth v3 + Basic)",
+    "description": "Siapkan jenis_id lengkap (jadwal, layanan aktif, persyaratan, standar). Submit memakai Admin; approve/reject hanya Super. Approve dan reject adalah pilihan alternatif, jangan Run All. Setelah reject/edit, submit ulang untuk mendapat pengajuan_id baru. Pilih environment MPP Local — Per Fitur. Semua token/ID hasil request disimpan di environment yang sama, bukan collection variables. Body request snake_case; response data camelCase. Request create/update/delete mengubah data lokal; jalankan sesuai kebutuhan, bukan Run All semua collection.\nAuthorization ditampilkan pada level collection; request pengelola memakai Inherit auth from parent. Folder review memakai Bearer {{super_token}}. Login memakai Basic Auth; publik tetap No Auth. Token kosong menghasilkan 401; token valid dengan role salah 403.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.2.0"
+  },
+  "item": [
+    {
+      "name": "List Ringkasan Pengajuan Verifikasi",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/admin/pengajuan/verifikasi",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{super_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Hanya Super Admin. Query kode_ipp opsional. Respons tepat kodeIpp, namaIpp, jenisLayanan, revision, pengajuanId, submittedAt WIB, statusVerifikasi; tanpa children/ID jenis."
+      }
+    },
+    {
+      "name": "Pengajuan oleh Admin IPP",
+      "item": [
+        {
+          "name": "Paket katalog IPP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/katalog",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Histori pengajuan IPP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/pengajuan",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit jenis beserta isi",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/submit",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+                  "if (pm.response.code < 300) { pm.environment.set('pengajuan_id',pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Review oleh Super Admin — pilih approve ATAU reject",
+      "item": [
+        {
+          "name": "Seluruh paket katalog",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/katalog",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{super_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seluruh pengajuan dan snapshot",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/pengajuan",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{super_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve pengajuan",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pengajuan/{{pengajuan_id}}/approve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{super_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catatan\": \"Disetujui untuk pengujian development\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject pengajuan — alasan wajib",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pengajuan/{{pengajuan_id}}/reject",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{super_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catatan\": \"Mohon perbaiki uraian standar pelayanan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{super_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Uji validasi reject — opsional, saat pengajuan masih pending",
+      "item": [
+        {
+          "name": "Reject tanpa alasan — 400",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pengajuan/{{pengajuan_id}}/reject",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: override request. Token {{super_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lihat hasil publik setelah approve",
+      "item": [
+        {
+          "name": "Jenis disetujui — publik",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}",
+            "header": [],
+            "description": "200 hanya sesudah approved; pending/draft/rejected menghasilkan 404.\nAuthorization: No Auth secara eksplisit (login/publik atau uji 401).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Layanan disetujui — publik",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/layanan",
+            "header": [],
+            "description": "\nAuthorization: No Auth secara eksplisit (login/publik atau uji 401).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bukti authorization — verifikasi hanya Super Admin",
+      "item": [
+        {
+          "name": "Tanpa token tidak boleh approve — 401",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pengajuan/authorization-test/approve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tes negatif otorisasi. Backend harus menolak sebelum mengubah data. Untuk 403, login role terkait terlebih dahulu agar token valid."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorization ditolak: HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Empat field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin IPP tidak boleh approve — 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pengajuan/authorization-test/approve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tes negatif otorisasi. Backend harus menolak sebelum mengubah data. Untuk 403, login role terkait terlebih dahulu agar token valid."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorization ditolak: HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('success false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Empat field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin IPP tidak boleh reject — 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pengajuan/authorization-test/reject",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catatan\": \"Tes role salah\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Tes negatif otorisasi. Backend harus menolak sebelum mengubah data. Untuk 403, login role terkait terlebih dahulu agar token valid."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authorization ditolak: HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('success false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Empat field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Verifikasi dengan body — Super Admin",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{super_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Verifikasi jenis — approved",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/jenis-layanan/verifikasi",
+            "description": "id adalah ID jenis layanan. Submit paket lengkap terlebih dahulu. Pilih approve ATAU reject; bukan keduanya berurutan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{jenis_id}}\",\n  \"status_verifikasi\": \"approved\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verifikasi jenis — rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/jenis-layanan/verifikasi",
+            "description": "id adalah ID jenis layanan. Submit paket lengkap terlebih dahulu. Pilih approve ATAU reject; bukan keduanya berurutan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{jenis_id}}\",\n  \"status_verifikasi\": \"rejected\",\n  \"catatan\": \"Persyaratan belum lengkap\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  }
+}

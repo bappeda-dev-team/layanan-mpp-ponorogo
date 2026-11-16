@@ -1,0 +1,260 @@
+{
+  "info": {
+    "name": "MPP — 05 Absensi dan Loket Operator (Auth v3 + Basic)",
+    "description": "Jalankan setelah pegawai, loket, shift dan penugasan dibuat. Login operator hanya pada jam shift, mencatat satu absensi per penugasan. Logout mencatat pulang. GET rekap memakai token Admin IPP. Pilih environment MPP Local — Per Fitur. Semua token/ID hasil request disimpan di environment yang sama, bukan collection variables. Body request snake_case; response data camelCase. Request create/update/delete mengubah data lokal; jalankan sesuai kebutuhan, bukan Run All semua collection.\nAuthorization ditampilkan pada level collection; request pengelola memakai Inherit auth from parent. Folder review memakai Bearer {{super_token}}. Login memakai Basic Auth; publik tetap No Auth. Token kosong menghasilkan 401; token valid dengan role salah 403.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.2.0"
+  },
+  "item": [
+    {
+      "name": "Get CAPTCHA 4 Karakter",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/auth/captcha",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{basic_username}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{basic_password}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Jalankan sebelum setiap login. Buka tab Visualize untuk melihat gambar. Isi captcha_answer di environment sesuai gambar. captcha_id tersimpan otomatis."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if(pm.response.code===200){const d=pm.response.json().data;pm.environment.set('captcha_id',d.captchaId);pm.environment.unset('captcha_answer');pm.visualizer.set('<h3>CAPTCHA Login</h3><img src=\"{{image}}\" width=\"360\" height=\"120\" /><p>Isi captcha_answer pada environment, lalu jalankan Login. Gambar berlaku 5 menit dan sekali pakai.</p>',{image:d.image});}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alur operator",
+      "item": [
+        {
+          "name": "Login Operator + catat masuk",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{basic_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{basic_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{operator_email}}\",\n  \"password\": \"{{operator_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Login hanya saat penugasan aktif. User memuat id, email, nip, nama, role, kodeIpp, ipp, shift, tanggal, mulai, selesai; waktu WIB. Tanggal mengikuti tanggal mulai penugasan. Email tetap disimpan sebagai hash; NIP terenkripsi. Ambil CAPTCHA baru sebelum percobaan login; isi captcha_answer pada environment."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+                  "if (pm.response.code < 300) { const value=pm.response.json().data.accessToken; pm.environment.set('operator_token',value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Loket sesuai penugasan",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/operator/context",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{operator_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout Operator + catat pulang",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/logout",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "\nAuthorization: Inherit auth from parent. Token {{operator_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rekap oleh Admin IPP",
+      "item": [
+        {
+          "name": "Rekap seluruh absensi IPP",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/absensi",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rekap absensi berdasarkan tanggal",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/absensi?tanggal={{tanggal_penugasan}}",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Uji pembatasan role — opsional",
+      "item": [
+        {
+          "name": "Admin tidak boleh akses operasional loket — 403",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/operator/context",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{admin_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{operator_token}}",
+        "type": "string"
+      }
+    ]
+  }
+}

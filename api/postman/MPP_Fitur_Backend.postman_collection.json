@@ -1,0 +1,2025 @@
+{
+  "info": {
+    "name": "MPP — Fitur Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pengelompokan sesuai fitur backend. Jalankan manual, bukan Run All: logout/delete dan approve/reject adalah alternatif. Login menyimpan token umum serta token per role. Body Super Admin pada Add Pegawai memerlukan kode_ipp; Admin IPP tanpa kode_ipp."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get CAPTCHA 4 Karakter",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/captcha",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{basic_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{basic_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Jalankan sebelum setiap login. Buka tab Visualize untuk melihat gambar. Isi captcha_answer di environment sesuai gambar. captcha_id tersimpan otomatis."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const d=pm.response.json().data;pm.environment.set('captcha_id',d.captchaId);pm.environment.unset('captcha_answer');pm.visualizer.set('<h3>CAPTCHA Login</h3><img src=\"{{image}}\" width=\"360\" height=\"120\" /><p>Isi captcha_answer pada environment, lalu jalankan Login. Gambar berlaku 5 menit dan sekali pakai.</p>',{image:d.image});}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Admin & Operator",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{basic_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{basic_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{login_email}}\",\n  \"password\": \"{{login_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Satu API untuk Super Admin, Admin IPP, dan Operator. Isi login_email/login_password environment. Basic Auth aplikasi tetap wajib. Operator memerlukan penugasan aktif; login mencatat absensi. Ambil CAPTCHA baru sebelum percobaan login; isi captcha_answer pada environment."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const d=pm.response.json().data;pm.environment.set('token',d.accessToken);pm.environment.set('current_role',d.user.role);const key={super_admin:'super_token',admin_ipp:'admin_token',operator:'operator_token'}[d.user.role];if(key)pm.environment.set(key,d.accessToken);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/logout",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const key={super_admin:'super_token',admin_ipp:'admin_token',operator:'operator_token'}[pm.environment.get('current_role')];if(key)pm.environment.unset(key);pm.environment.unset('token');}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/me",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pegawai",
+      "item": [
+        {
+          "name": "Add Admin IPP & Operator",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pegawai",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Operator Dummy Postman\",\n  \"email\": \"{{operator_email}}\",\n  \"password\": \"{{operator_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Gunakan token login saat ini. Super Admin: tambahkan kode_ipp ke body untuk membuat Admin IPP. Admin IPP: jangan kirim kode_ipp, server membuat Operator pada IPP sendiri. Field role tidak diterima.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('operator_email','operator.'+Date.now()+'@mpp.local');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/pegawai",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Shift & Penugasan",
+      "item": [
+        {
+          "name": "Add Shift",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/shift",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Shift Uji Postman\",\n  \"jam_mulai\": \"{{jam_mulai}}\",\n  \"jam_selesai\": \"{{jam_selesai}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Respons create: namaIpp, namaShift, jamMulai, jamSelesai. Ambil ID melalui GET /api/v1/admin/shift dan isi shift_id untuk penugasan.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const start=new Date(Date.now()+7*3600000-5*60000); const end=new Date(Date.now()+7*3600000+60*60000);",
+                  "pm.environment.set('tanggal_penugasan',start.toISOString().slice(0,10));",
+                  "pm.environment.set('jam_mulai',start.toISOString().slice(11,16)); pm.environment.set('jam_selesai',end.toISOString().slice(11,16));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Penugasan",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/penugasan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pegawai_id\": \"{{pegawai_id}}\",\n  \"loket_id\": \"{{loket_id}}\",\n  \"shift_id\": \"{{shift_id}}\",\n  \"tanggal\": \"{{tanggal_penugasan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Respons: ipp, nama, nomorLoket, shift, hari, tanggal, mulai, selesai; hari Indonesia dan waktu WIB. Tidak mengembalikan ID; ID penugasan tetap tersedia pada GET daftar penugasan.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Shift",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/shift",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Penugasan",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/penugasan",
+            "header": [],
+            "description": "Data berisi id, pegawaiId, nama, aktif, kodeIpp, ipp, shift, hari, tanggal, nomorLoket, mulai, selesai. Waktu WIB +07:00, hari bahasa Indonesia. Filter tanggal opsional.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Loket",
+      "item": [
+        {
+          "name": "Add Loket",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/loket",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_gerai\": \"{{kode_gerai}}\",\n  \"nomor_loket\": \"L{{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "GET daftar loket menyertakan loketId. Salin ID loket pilihan ke environment loket_id untuk penugasan. Respons POST tetap tanpa ID.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Loket",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/loket",
+            "header": [],
+            "description": "GET daftar loket menyertakan loketId. Salin ID loket pilihan ke environment loket_id untuk penugasan. Respons POST tetap tanpa ID.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Absensi",
+      "item": [
+        {
+          "name": "Loket Operator Aktif",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/operator/context",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{operator_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{operator_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Absensi",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/absensi",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Absensi per Tanggal",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/absensi?tanggal={{tanggal_penugasan}}",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IPP",
+      "item": [
+        {
+          "name": "List IPP & Gerai",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/ipp",
+            "header": [],
+            "description": "Kode gerai berada di master IPP. Pilih sesuai kode_ipp environment.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) { const ipp=pm.response.json().data.find(x=>x.kodeIpp===pm.environment.get('kode_ipp')); if (ipp) pm.environment.set('kode_gerai',ipp.kodeGerai); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jenis Layanan",
+      "item": [
+        {
+          "name": "List jenis IPP — pengelola",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/ipp/{{kode_ipp}}/jenis-layanan",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List jenis IPP — publik",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jenis-layanan?kodeIpp={{kode_ipp}}",
+            "header": [],
+            "description": "\nAuthorization: No Auth secara eksplisit (login/publik atau uji 401).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail jenis — pengelola",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah jenis + jadwal",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/jenis-layanan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_ipp\": \"{{kode_ipp}}\",\n  \"jenis_layanan\": \"Jenis Demo Approval {{$timestamp}}\",\n  \"kuota\": 30,\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Rabu\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Kamis\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Jumat\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "kode_ipp wajib sesuai Admin IPP login. kode_gerai otomatis dari master IPP; tidak perlu dikirim. Catatan opsional.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+                  "if (pm.response.code < 300) { const value=pm.response.json().data.id; pm.environment.set('created_jenis_id',value); }",
+                  "if (pm.response.code < 300) { pm.environment.set('jenis_id',pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update seluruh jenis + jadwal",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode_ipp\": \"{{kode_ipp}}\",\n  \"kode_gerai\": \"{{kode_gerai}}\",\n  \"jenis_layanan\": \"Jenis Layanan Revisi Postman\",\n  \"kuota\": 35,\n  \"catatan\": \"Revisi dummy\",\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update jadwal saja",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/jadwal",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jadwal\": [\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"09:00\",\n      \"jam_tutup\": \"14:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Soft delete jenis yang dibuat",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{created_jenis_id}}",
+            "header": [],
+            "description": "Hanya ID hasil create. Menghilangkan jenis dari list, mempertahankan layanan/riwayat. Jalankan setelah selesai pengujian fitur lainnya.\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Layanan & Standar",
+      "item": [
+        {
+          "name": "List layanan jenis — pengelola",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/layanan",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List layanan jenis — publik",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/layanan?jenisId={{jenis_id}}",
+            "header": [],
+            "description": "\nAuthorization: No Auth secara eksplisit (login/publik atau uji 401).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Standar layanan — pengelola",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/layanan/{{created_layanan_id}}/standar-pelayanan",
+            "header": [],
+            "description": "Jalankan sesudah create layanan atau isi created_layanan_id secara manual.\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah layanan + standar PDF",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/layanan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "POST tidak menerima is_aktif. Layanan baru otomatis aktif; tetap menunggu verifikasi paket jenis sebelum tampil publik.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis_id\": \"{{jenis_id}}\",\n  \"layanan\": \"Perizinan Praktik Tenaga Kesehatan Dummy\",\n  \"deskripsi\": \"Dummy standar bagian 3 SPP DPMPTSP 2025\",\n  \"persyaratan\": {\n    \"uraian\": \"Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).\"\n  },\n  \"standar_pelayanan\": {\n    \"persyaratan\": \"Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).\",\n    \"tatacara\": \"1. Melakukan pendaftaran melalui Aplikasi MPP Digital.\\n2. Mengisi data pribadi pemohon.\\n3. Mengisi data tempat bekerja.\\n4. Aplikasi menarik data secara otomatis melalui database SISDMK dan SKP.\\n5. Admin Layanan melakukan verifikasi terhadap data pemohon.\\n6. Kepala DPMPTSP melakukan penandatanganan dokumen secara elektronik.\\n7. Izin dapat dicetak mandiri oleh pemohon melalui Aplikasi MPP Digital.\",\n    \"waktu_penyelesaian\": \"5 (lima) hari kerja\",\n    \"biaya\": \"GRATIS\",\n    \"produk_layanan\": \"Perizinan Praktik Tenaga Kesehatan\",\n    \"pengelolaan_pengaduan\": \"Sarana Pengaduan \\n1. Kotak Pengaduan dan Saran di Ruang \\nPelayanan \\n• Email: \\npengaduan.dpmptsp.po@gmail.com \\n• Website: \\nhttp://dpmptsp.ponorogo.go.id \\n• Facebook: dpmptsp.kab.ponorogo \\n• SMS Center: 081332577080 \\n• Telepon/Fax : (0352) 48553 \\n• Instagram: @dpmptsp.ponorogo \\n2. Prosedur/Mekanisme Pengaduan \\n• Datang Langsung ke kantor, surat, \\nemail, website, aplikasi Lapor SP4N, \\nWA, Telepon, atau Kotak Pengaduan \\nyang tersedia di kantor DPMPTSP, \\ndata pengaduan yang disampaikan \\nharus di lengkapi dengan identitas \\npemohon. \\n• Petugas pengaduan menerima \\ndokumen pengaduan untuk diregister \\n• Tim pengelolaan pengaduan menelaah \\ndan mengklasifikasikan pengaduan\\n• Tim pengelolaan pengaduan \\nberkoordinasi dengan bidang teknis \\nterkait \\n• Bidang teknis menindaklanjuti \\nmasalah pengaduan yang dimaksud \\n• Tim pengelolaan pengaduan \\nmemproses penyelesaian pengaduan \\nberdasarkan tindak lanjut bidang \\nteknis \\n• Petugas pengaduan menyampaikan \\ninformasi hasil pengaduan kepada \\npemohon. \\n3. Petugas Pengelolaan Pengaduan \\nTim Pengelola Pengaduan Pelayanan Dinas \\nPenanaman Modal dan Pelayanan Terpadu Satu \\nPintu Kabupaten Ponorogo: \\n• Penanggungjawab: Etik Mudarifah, \\nS.STP, M.Si \\n• Ketua: Myna Yudith Sudyastuti,ST \\n• Anggota: Wikranti, S.Si \\n• Anggota: Retno Dewi Cahyani, S.Sos, \\nM.Si \\n• Anggota: Sugeng Hariyogi, S.E, MM \\n• Anggota: Sri Cahyaningrum \\n• Anggota: Tohari \\n• Anggota: Robitoh Al Faruq \\n• Anggota: Danang Sasongko \\n• Anggota: Sugiyanto \\n• Anggota: Roudhotul Miul Hasanah, \\nS.E \\n• Anggota: Yanita Rahmasari, S.K.Pm \\n• Anggota: Wiwik Ambarwati, S.I.Kom \\n• Anggota: Mistini, S. Pd\",\n    \"dasar_hukum\": \"Undang-Undang Nomor 17 Tahun 2023 Tentang Kesehatan; Surat Edaran Menteri Kesehatan Republik Indonesia Nomor HK.02.01/MENKES/6/2024 tentang Penyelenggaraan Perizinan bagi Tenaga Medis dan Tenaga Kesehatan.\",\n    \"sarana_prasarana\": \"Alat Tulis Kantor; Komputer, Aplikasi Pelayanan dan Jaringan Komunikasi Data; Counter Layanan dan Gedung yang Representatif; Printer; Blanko Permohonan/checklist Persyaratan; Ruang tunggu dengan pendingin udara.\",\n    \"kompetensi_pelaksana\": \"Minimal SLTA; Menguasai Komputer; Mampu bekerja dalam tim; Teliti dan disiplin; Memahami peraturan perundangan yang berlaku.\",\n    \"pengawasan_internal\": \"Dilaksanakan oleh atasan langsung; Dilaksanakan secara continue; Konsisten dalam memberikan teguran dan sanksi; Hubungan kerja yang baik secara vertikal maupun horizontal.\",\n    \"jumlah_pelaksana\": \"Pejabat Fungsional: 1 Orang; Pelaksana: 2 Orang.\",\n    \"jaminan_pelayanan\": \"Diwujudkan dalam kualitas proses pelayanan dan produk pelayanan yang didukung oleh petugas yang berkompeten di bidang tugasnya dengan perilaku pelayanan yang terampil, cepat, tepat, hati-hati dan senyum, salam, sapa, sopan, santun dan tanpa biaya.\",\n    \"jaminan_keamanan_keselamatan\": \"Produk perizinan dapat dipertanggungjawabkan kebenaran dan keabsahannya.\",\n    \"evaluasi_kinerja\": \"Pengukuran dan penerapan 14 komponen standar pelayanan yang dilakukan 2 kali dalam setahun; Melakukan Survei Kepuasan Masyarakat 2 kali dalam setahun; Evaluasi pengembangan budaya kerja aparatur untuk mengetahui sejauh mana pola pikir, sikap, dan perilaku aparatur dalam melaksanakan tugas dan fungsinya.\",\n    \"sumber\": \"SPP DPMPTSP TAHUN 2025, bagian 3 PERIZINAN NON BERUSAHA MELALUI APLIKASI MPP DIGITAL, halaman PDF 11–13 (nomor cetak 8–10). Transkripsi untuk dummy; bukan integrasi SISDMK/SKP.\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+                  "if (pm.response.code < 300) { pm.environment.set('created_layanan_id',pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update seluruh layanan",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/layanan/{{created_layanan_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis_id\": \"{{jenis_id}}\",\n  \"layanan\": \"Perizinan Praktik Tenaga Kesehatan Dummy\",\n  \"deskripsi\": \"Dummy standar bagian 3 SPP DPMPTSP 2025\",\n  \"persyaratan\": {\n    \"uraian\": \"Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).\"\n  },\n  \"standar_pelayanan\": {\n    \"persyaratan\": \"Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).\",\n    \"tatacara\": \"1. Melakukan pendaftaran melalui Aplikasi MPP Digital.\\n2. Mengisi data pribadi pemohon.\\n3. Mengisi data tempat bekerja.\\n4. Aplikasi menarik data secara otomatis melalui database SISDMK dan SKP.\\n5. Admin Layanan melakukan verifikasi terhadap data pemohon.\\n6. Kepala DPMPTSP melakukan penandatanganan dokumen secara elektronik.\\n7. Izin dapat dicetak mandiri oleh pemohon melalui Aplikasi MPP Digital.\",\n    \"waktu_penyelesaian\": \"5 (lima) hari kerja\",\n    \"biaya\": \"GRATIS\",\n    \"produk_layanan\": \"Perizinan Praktik Tenaga Kesehatan\",\n    \"pengelolaan_pengaduan\": \"Sarana Pengaduan \\n1. Kotak Pengaduan dan Saran di Ruang \\nPelayanan \\n• Email: \\npengaduan.dpmptsp.po@gmail.com \\n• Website: \\nhttp://dpmptsp.ponorogo.go.id \\n• Facebook: dpmptsp.kab.ponorogo \\n• SMS Center: 081332577080 \\n• Telepon/Fax : (0352) 48553 \\n• Instagram: @dpmptsp.ponorogo \\n2. Prosedur/Mekanisme Pengaduan \\n• Datang Langsung ke kantor, surat, \\nemail, website, aplikasi Lapor SP4N, \\nWA, Telepon, atau Kotak Pengaduan \\nyang tersedia di kantor DPMPTSP, \\ndata pengaduan yang disampaikan \\nharus di lengkapi dengan identitas \\npemohon. \\n• Petugas pengaduan menerima \\ndokumen pengaduan untuk diregister \\n• Tim pengelolaan pengaduan menelaah \\ndan mengklasifikasikan pengaduan\\n• Tim pengelolaan pengaduan \\nberkoordinasi dengan bidang teknis \\nterkait \\n• Bidang teknis menindaklanjuti \\nmasalah pengaduan yang dimaksud \\n• Tim pengelolaan pengaduan \\nmemproses penyelesaian pengaduan \\nberdasarkan tindak lanjut bidang \\nteknis \\n• Petugas pengaduan menyampaikan \\ninformasi hasil pengaduan kepada \\npemohon. \\n3. Petugas Pengelolaan Pengaduan \\nTim Pengelola Pengaduan Pelayanan Dinas \\nPenanaman Modal dan Pelayanan Terpadu Satu \\nPintu Kabupaten Ponorogo: \\n• Penanggungjawab: Etik Mudarifah, \\nS.STP, M.Si \\n• Ketua: Myna Yudith Sudyastuti,ST \\n• Anggota: Wikranti, S.Si \\n• Anggota: Retno Dewi Cahyani, S.Sos, \\nM.Si \\n• Anggota: Sugeng Hariyogi, S.E, MM \\n• Anggota: Sri Cahyaningrum \\n• Anggota: Tohari \\n• Anggota: Robitoh Al Faruq \\n• Anggota: Danang Sasongko \\n• Anggota: Sugiyanto \\n• Anggota: Roudhotul Miul Hasanah, \\nS.E \\n• Anggota: Yanita Rahmasari, S.K.Pm \\n• Anggota: Wiwik Ambarwati, S.I.Kom \\n• Anggota: Mistini, S. Pd\",\n    \"dasar_hukum\": \"Undang-Undang Nomor 17 Tahun 2023 Tentang Kesehatan; Surat Edaran Menteri Kesehatan Republik Indonesia Nomor HK.02.01/MENKES/6/2024 tentang Penyelenggaraan Perizinan bagi Tenaga Medis dan Tenaga Kesehatan.\",\n    \"sarana_prasarana\": \"Alat Tulis Kantor; Komputer, Aplikasi Pelayanan dan Jaringan Komunikasi Data; Counter Layanan dan Gedung yang Representatif; Printer; Blanko Permohonan/checklist Persyaratan; Ruang tunggu dengan pendingin udara.\",\n    \"kompetensi_pelaksana\": \"Minimal SLTA; Menguasai Komputer; Mampu bekerja dalam tim; Teliti dan disiplin; Memahami peraturan perundangan yang berlaku.\",\n    \"pengawasan_internal\": \"Dilaksanakan oleh atasan langsung; Dilaksanakan secara continue; Konsisten dalam memberikan teguran dan sanksi; Hubungan kerja yang baik secara vertikal maupun horizontal.\",\n    \"jumlah_pelaksana\": \"Pejabat Fungsional: 1 Orang; Pelaksana: 2 Orang.\",\n    \"jaminan_pelayanan\": \"Diwujudkan dalam kualitas proses pelayanan dan produk pelayanan yang didukung oleh petugas yang berkompeten di bidang tugasnya dengan perilaku pelayanan yang terampil, cepat, tepat, hati-hati dan senyum, salam, sapa, sopan, santun dan tanpa biaya.\",\n    \"jaminan_keamanan_keselamatan\": \"Produk perizinan dapat dipertanggungjawabkan kebenaran dan keabsahannya.\",\n    \"evaluasi_kinerja\": \"Pengukuran dan penerapan 14 komponen standar pelayanan yang dilakukan 2 kali dalam setahun; Melakukan Survei Kepuasan Masyarakat 2 kali dalam setahun; Evaluasi pengembangan budaya kerja aparatur untuk mengetahui sejauh mana pola pikir, sikap, dan perilaku aparatur dalam melaksanakan tugas dan fungsinya.\",\n    \"sumber\": \"SPP DPMPTSP TAHUN 2025, bagian 3 PERIZINAN NON BERUSAHA MELALUI APLIKASI MPP DIGITAL, halaman PDF 11–13 (nomor cetak 8–10). Transkripsi untuk dummy; bukan integrasi SISDMK/SKP.\"\n  },\n  \"is_aktif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update standar 14 komponen",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/layanan/{{created_layanan_id}}/standar-pelayanan",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"persyaratan\": \"Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).\",\n  \"tatacara\": \"1. Melakukan pendaftaran melalui Aplikasi MPP Digital.\\n2. Mengisi data pribadi pemohon.\\n3. Mengisi data tempat bekerja.\\n4. Aplikasi menarik data secara otomatis melalui database SISDMK dan SKP.\\n5. Admin Layanan melakukan verifikasi terhadap data pemohon.\\n6. Kepala DPMPTSP melakukan penandatanganan dokumen secara elektronik.\\n7. Izin dapat dicetak mandiri oleh pemohon melalui Aplikasi MPP Digital.\",\n  \"waktu_penyelesaian\": \"5 (lima) hari kerja\",\n  \"biaya\": \"GRATIS\",\n  \"produk_layanan\": \"Perizinan Praktik Tenaga Kesehatan\",\n  \"pengelolaan_pengaduan\": \"Sarana Pengaduan \\n1. Kotak Pengaduan dan Saran di Ruang \\nPelayanan \\n• Email: \\npengaduan.dpmptsp.po@gmail.com \\n• Website: \\nhttp://dpmptsp.ponorogo.go.id \\n• Facebook: dpmptsp.kab.ponorogo \\n• SMS Center: 081332577080 \\n• Telepon/Fax : (0352) 48553 \\n• Instagram: @dpmptsp.ponorogo \\n2. Prosedur/Mekanisme Pengaduan \\n• Datang Langsung ke kantor, surat, \\nemail, website, aplikasi Lapor SP4N, \\nWA, Telepon, atau Kotak Pengaduan \\nyang tersedia di kantor DPMPTSP, \\ndata pengaduan yang disampaikan \\nharus di lengkapi dengan identitas \\npemohon. \\n• Petugas pengaduan menerima \\ndokumen pengaduan untuk diregister \\n• Tim pengelolaan pengaduan menelaah \\ndan mengklasifikasikan pengaduan\\n• Tim pengelolaan pengaduan \\nberkoordinasi dengan bidang teknis \\nterkait \\n• Bidang teknis menindaklanjuti \\nmasalah pengaduan yang dimaksud \\n• Tim pengelolaan pengaduan \\nmemproses penyelesaian pengaduan \\nberdasarkan tindak lanjut bidang \\nteknis \\n• Petugas pengaduan menyampaikan \\ninformasi hasil pengaduan kepada \\npemohon. \\n3. Petugas Pengelolaan Pengaduan \\nTim Pengelola Pengaduan Pelayanan Dinas \\nPenanaman Modal dan Pelayanan Terpadu Satu \\nPintu Kabupaten Ponorogo: \\n• Penanggungjawab: Etik Mudarifah, \\nS.STP, M.Si \\n• Ketua: Myna Yudith Sudyastuti,ST \\n• Anggota: Wikranti, S.Si \\n• Anggota: Retno Dewi Cahyani, S.Sos, \\nM.Si \\n• Anggota: Sugeng Hariyogi, S.E, MM \\n• Anggota: Sri Cahyaningrum \\n• Anggota: Tohari \\n• Anggota: Robitoh Al Faruq \\n• Anggota: Danang Sasongko \\n• Anggota: Sugiyanto \\n• Anggota: Roudhotul Miul Hasanah, \\nS.E \\n• Anggota: Yanita Rahmasari, S.K.Pm \\n• Anggota: Wiwik Ambarwati, S.I.Kom \\n• Anggota: Mistini, S. Pd\",\n  \"dasar_hukum\": \"Undang-Undang Nomor 17 Tahun 2023 Tentang Kesehatan; Surat Edaran Menteri Kesehatan Republik Indonesia Nomor HK.02.01/MENKES/6/2024 tentang Penyelenggaraan Perizinan bagi Tenaga Medis dan Tenaga Kesehatan.\",\n  \"sarana_prasarana\": \"Alat Tulis Kantor; Komputer, Aplikasi Pelayanan dan Jaringan Komunikasi Data; Counter Layanan dan Gedung yang Representatif; Printer; Blanko Permohonan/checklist Persyaratan; Ruang tunggu dengan pendingin udara.\",\n  \"kompetensi_pelaksana\": \"Minimal SLTA; Menguasai Komputer; Mampu bekerja dalam tim; Teliti dan disiplin; Memahami peraturan perundangan yang berlaku.\",\n  \"pengawasan_internal\": \"Dilaksanakan oleh atasan langsung; Dilaksanakan secara continue; Konsisten dalam memberikan teguran dan sanksi; Hubungan kerja yang baik secara vertikal maupun horizontal.\",\n  \"jumlah_pelaksana\": \"Pejabat Fungsional: 1 Orang; Pelaksana: 2 Orang.\",\n  \"jaminan_pelayanan\": \"Diwujudkan dalam kualitas proses pelayanan dan produk pelayanan yang didukung oleh petugas yang berkompeten di bidang tugasnya dengan perilaku pelayanan yang terampil, cepat, tepat, hati-hati dan senyum, salam, sapa, sopan, santun dan tanpa biaya.\",\n  \"jaminan_keamanan_keselamatan\": \"Produk perizinan dapat dipertanggungjawabkan kebenaran dan keabsahannya.\",\n  \"evaluasi_kinerja\": \"Pengukuran dan penerapan 14 komponen standar pelayanan yang dilakukan 2 kali dalam setahun; Melakukan Survei Kepuasan Masyarakat 2 kali dalam setahun; Evaluasi pengembangan budaya kerja aparatur untuk mengetahui sejauh mana pola pikir, sikap, dan perilaku aparatur dalam melaksanakan tugas dan fungsinya.\",\n  \"sumber\": \"SPP DPMPTSP TAHUN 2025, bagian 3 PERIZINAN NON BERUSAHA MELALUI APLIKASI MPP DIGITAL, halaman PDF 11–13 (nomor cetak 8–10). Transkripsi untuk dummy; bukan integrasi SISDMK/SKP.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Soft delete layanan",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/layanan/{{created_layanan_id}}",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Verifikasi Jenis Layanan",
+      "item": [
+        {
+          "name": "List Ringkasan Pengajuan Verifikasi",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/pengajuan/verifikasi",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Hanya Super Admin. Query kode_ipp opsional. Respons tepat kodeIpp, namaIpp, jenisLayanan, revision, pengajuanId, submittedAt WIB, statusVerifikasi; tanpa children/ID jenis."
+          }
+        },
+        {
+          "name": "Paket katalog IPP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/katalog",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Histori pengajuan IPP sendiri",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/pengajuan",
+            "header": [],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit jenis beserta isi",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/submit",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+                  "if (pm.response.code < 300) { pm.environment.set('pengajuan_id',pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve Jenis Layanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/jenis-layanan/verifikasi",
+            "description": "id adalah ID jenis layanan. Submit paket lengkap terlebih dahulu. Pilih approve ATAU reject; bukan keduanya berurutan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{jenis_id}}\",\n  \"status_verifikasi\": \"approved\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Jenis Layanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/jenis-layanan/verifikasi",
+            "description": "id adalah ID jenis layanan. Submit paket lengkap terlebih dahulu. Pilih approve ATAU reject; bukan keduanya berurutan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{jenis_id}}\",\n  \"status_verifikasi\": \"rejected\",\n  \"catatan\": \"Persyaratan belum lengkap\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jadwal & Availability",
+      "item": [
+        {
+          "name": "List Jadwal per IPP",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jadwal?kode_ipp={{jadwal_kode_ipp}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cek Tanggal Available — Seluruh Jenis",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jadwal/available?kode_ipp={{jadwal_kode_ipp}}&tanggal={{tanggal_kunjungan}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cek Tanggal Available — Jenis Dipilih",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/jadwal/available?kode_ipp={{jadwal_kode_ipp}}&tanggal={{tanggal_kunjungan}}&jenis_id={{jadwal_jenis_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hari Libur — Super Admin",
+      "item": [
+        {
+          "name": "List Hari Libur",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/hari-libur",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Hari Libur Global",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/hari-libur",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggal\": \"{{tanggal_kunjungan}}\",\n  \"kode_ipp\": null,\n  \"keterangan\": \"Libur Dummy Pengujian\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if(pm.response.code<300)pm.environment.set('hari_libur_id',pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Hari Libur Khusus IPP",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/admin/hari-libur/{{hari_libur_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggal\": \"{{tanggal_kunjungan}}\",\n  \"kode_ipp\": \"{{jadwal_kode_ipp}}\",\n  \"keterangan\": \"Libur Khusus IPP Dummy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Hari Libur",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/admin/hari-libur/{{hari_libur_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pendaftaran & Kuota",
+      "item": [
+        {
+          "name": "Add Pendaftaran — Mengambil Kuota",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/pendaftaran",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\",\n    \"telepon\": \"\",\n    \"alamat\": \"\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if(pm.response.code<300)pm.environment.set('pendaftaran_id',pm.response.json().data.id);",
+                  "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scan Barcode — Baca Saja",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/barcode/scan",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"barcode_token\": \"{{barcode_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batal Pendaftaran — Kembalikan Kuota",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/pendaftaran/batal",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"barcode_token\": \"{{barcode_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "User Masyarakat",
+      "item": [
+        {
+          "name": "Get CAPTCHA User",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/user/auth/captcha",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{basic_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{basic_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const d=pm.response.json().data;pm.environment.set('captcha_id',d.captchaId);pm.environment.unset('captcha_answer');pm.visualizer.set('<img src=\"{{image}}\" width=\"360\"/><p>Isi captcha_answer pada environment lalu register/login.</p>',{image:d.image});}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/user/auth/register",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{basic_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{basic_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Ilham\",\n  \"alamat\": \"Madiun\",\n  \"email\": \"{{user_email}}\",\n  \"jenis_kelamin\": \"L\",\n  \"tempat_lahir\": \"Madiun\",\n  \"tanggal_lahir\": \"1998-04-07\",\n  \"nomor_telepon\": \"081234567890\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201',()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/user/auth/login",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{basic_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{basic_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code<300)pm.environment.set('user_token',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profil User",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/user/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Riwayat User",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/user/riwayat",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout User",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/user/auth/logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Layanan — User Login",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/pendaftaran",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Layanan — Guest",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/pendaftaran",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

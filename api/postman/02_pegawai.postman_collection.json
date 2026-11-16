@@ -1,0 +1,198 @@
+{
+  "info": {
+    "name": "MPP — 02 Pegawai (Auth v3 + Basic)",
+    "description": "POST pegawai: Super Admin membuat Admin IPP dengan kode_ipp; Admin IPP membuat operator tanpa kode_ipp. Tambah operator mengembalikan nama, email, role, namaIpp tanpa id/kodeIpp. Untuk penugasan, ambil ID operator melalui GET /api/v1/admin/pegawai lalu isi pegawai_id pada environment. Hanya Admin IPP dapat membuat operator untuk IPP sendiri. Backend belum menyediakan update/delete pegawai. Request create menyimpan operator_email. Pilih environment MPP Local — Per Fitur. Semua token/ID hasil request disimpan di environment yang sama, bukan collection variables. Body request snake_case; response data camelCase. Request create/update/delete mengubah data lokal; jalankan sesuai kebutuhan, bukan Run All semua collection.\nAuthorization ditampilkan pada level collection; request pengelola memakai Inherit auth from parent. Folder review memakai Bearer {{super_token}}. Login memakai Basic Auth; publik tetap No Auth. Token kosong menghasilkan 401; token valid dengan role salah 403.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.2.0"
+  },
+  "item": [
+    {
+      "name": "List operator IPP sendiri",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/admin/pegawai",
+        "header": [],
+        "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tambah operator IPP sendiri",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/admin/pegawai",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"Operator Dummy Postman\",\n  \"email\": \"{{operator_email}}\",\n  \"password\": \"{{operator_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('operator_email','operator.'+Date.now()+'@mpp.local');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Four-field response', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Uji otorisasi — opsional",
+      "item": [
+        {
+          "name": "Super Admin wajib mengisi kode_ipp — 400",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pegawai",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: override request. Token {{super_token}}; role/scope tetap diverifikasi backend.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Operator Uji\",\n  \"email\": \"uji@mpp.local\",\n  \"password\": \"{{operator_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tidak boleh mengirim role Super Admin — 400",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/pegawai",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "\nAuthorization: Inherit auth from parent. Token {{admin_token}}; role/scope tetap diverifikasi backend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Operator Uji\",\n  \"email\": \"uji@mpp.local\",\n  \"password\": \"{{operator_password}}\",\n  \"role\": \"super_admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope empat field berurutan', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Super Admin — Tambah Admin IPP",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{super_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/admin/pegawai",
+        "description": "Hanya Super Admin. Pilih kode_ipp yang belum memiliki Admin IPP aktif; jika sudah ada menghasilkan 409. Role ditentukan server.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"Admin IPP Baru\",\n  \"email\": \"admin.baru@mpp.local\",\n  \"password\": \"admin123\",\n  \"kode_ipp\": \"{{kode_ipp}}\"\n}"
+        }
+      }
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  }
+}

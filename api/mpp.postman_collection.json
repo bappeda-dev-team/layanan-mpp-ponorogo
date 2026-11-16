@@ -1,0 +1,504 @@
+{
+  "info": {
+    "name": "MPP Dummy API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "API MPP lokal dengan data dummy PostgreSQL. Jalankan request berurutan atau Collection Runner. Scan hanya membaca data, tanpa check-in. Token tersimpan otomatis di collection variables. Tidak memerlukan credential database di Postman. Response data memakai camelCase. Body create/update tetap snake_case seperti sebelumnya. Login Admin IPP lewat collection Authentication terlebih dahulu; pilih environment yang sama. Publik hanya melihat paket approved, sehingga seed pending tidak muncul tanpa token pengelola."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "barcode_token",
+      "value": ""
+    },
+    {
+      "key": "tanggal_kunjungan",
+      "value": ""
+    },
+    {
+      "key": "jenis_id",
+      "value": "mpp-digital"
+    },
+    {
+      "key": "kode_ipp",
+      "value": "dpmptsp"
+    },
+    {
+      "key": "layanan_id",
+      "value": "mpp-digital-baru"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "basic_username",
+      "value": "mallpelayananpublikpng"
+    },
+    {
+      "key": "basic_password",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — GET /health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 — GET /ready",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/ready"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — GET /api/v1/ipp",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/ipp"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — GET /api/v1/jenis-layanan",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/jenis-layanan"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });",
+              "pm.test('List message matches count', function () { const body=pm.response.json(); pm.expect(body.message).to.eql('Success get ' + body.data.length + ' Jenis Layanan'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — GET /api/v1/layanan",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/layanan"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 — Filter jenis berdasarkan IPP",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/jenis-layanan?kodeIpp={{kode_ipp}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });",
+              "pm.test('List message matches count', function () { const body=pm.response.json(); pm.expect(body.message).to.eql('Success get ' + body.data.length + ' Jenis Layanan'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 — Filter layanan berdasarkan jenis",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/layanan?jenisId={{jenis_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 — Input/ganti jadwal jenis (dummy)",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/jadwal",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Development only. PUT mengganti seluruh data resource. Standar bersumber bagian 3 PDF; jadwal contoh dummy.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jadwal\": [\n    {\n      \"hari\": \"Senin\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Selasa\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Rabu\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Kamis\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    },\n    {\n      \"hari\": \"Jumat\",\n      \"jam_buka\": \"08:00\",\n      \"jam_tutup\": \"15:00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) { pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true)); }",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 — Lihat standar pelayanan",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/layanan/{{layanan_id}}/standar-pelayanan",
+        "header": [],
+        "description": "Development only. PUT mengganti seluruh data resource. Standar bersumber bagian 3 PDF; jadwal contoh dummy."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) { pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true)); }",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 — Input/ganti 14 komponen standar pelayanan",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/v1/layanan/{{layanan_id}}/standar-pelayanan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Development only. PUT mengganti seluruh data resource. Standar bersumber bagian 3 PDF; jadwal contoh dummy.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"persyaratan\": \"Permohonan Baru: KTP; Nomor Surat Tanda Registrasi (STR). Perpanjangan Izin: KTP; Nomor Surat Tanda Registrasi (STR); Status Kecakupan Satuan Kredit Profesi (SKP).\",\n  \"tatacara\": \"1. Melakukan pendaftaran melalui Aplikasi MPP Digital.\\n2. Mengisi data pribadi pemohon.\\n3. Mengisi data tempat bekerja.\\n4. Aplikasi menarik data secara otomatis melalui database SISDMK dan SKP.\\n5. Admin Layanan melakukan verifikasi terhadap data pemohon.\\n6. Kepala DPMPTSP melakukan penandatanganan dokumen secara elektronik.\\n7. Izin dapat dicetak mandiri oleh pemohon melalui Aplikasi MPP Digital.\",\n  \"waktu_penyelesaian\": \"5 (lima) hari kerja\",\n  \"biaya\": \"GRATIS\",\n  \"produk_layanan\": \"Perizinan Praktik Tenaga Kesehatan\",\n  \"pengelolaan_pengaduan\": \"Sarana Pengaduan \\n1. Kotak Pengaduan dan Saran di Ruang \\nPelayanan \\n• Email: \\npengaduan.dpmptsp.po@gmail.com \\n• Website: \\nhttp://dpmptsp.ponorogo.go.id \\n• Facebook: dpmptsp.kab.ponorogo \\n• SMS Center: 081332577080 \\n• Telepon/Fax : (0352) 48553 \\n• Instagram: @dpmptsp.ponorogo \\n2. Prosedur/Mekanisme Pengaduan \\n• Datang Langsung ke kantor, surat, \\nemail, website, aplikasi Lapor SP4N, \\nWA, Telepon, atau Kotak Pengaduan \\nyang tersedia di kantor DPMPTSP, \\ndata pengaduan yang disampaikan \\nharus di lengkapi dengan identitas \\npemohon. \\n• Petugas pengaduan menerima \\ndokumen pengaduan untuk diregister \\n• Tim pengelolaan pengaduan menelaah \\ndan mengklasifikasikan pengaduan\\n• Tim pengelolaan pengaduan \\nberkoordinasi dengan bidang teknis \\nterkait \\n• Bidang teknis menindaklanjuti \\nmasalah pengaduan yang dimaksud \\n• Tim pengelolaan pengaduan \\nmemproses penyelesaian pengaduan \\nberdasarkan tindak lanjut bidang \\nteknis \\n• Petugas pengaduan menyampaikan \\ninformasi hasil pengaduan kepada \\npemohon. \\n3. Petugas Pengelolaan Pengaduan \\nTim Pengelola Pengaduan Pelayanan Dinas \\nPenanaman Modal dan Pelayanan Terpadu Satu \\nPintu Kabupaten Ponorogo: \\n• Penanggungjawab: Etik Mudarifah, \\nS.STP, M.Si \\n• Ketua: Myna Yudith Sudyastuti,ST \\n• Anggota: Wikranti, S.Si \\n• Anggota: Retno Dewi Cahyani, S.Sos, \\nM.Si \\n• Anggota: Sugeng Hariyogi, S.E, MM \\n• Anggota: Sri Cahyaningrum \\n• Anggota: Tohari \\n• Anggota: Robitoh Al Faruq \\n• Anggota: Danang Sasongko \\n• Anggota: Sugiyanto \\n• Anggota: Roudhotul Miul Hasanah, \\nS.E \\n• Anggota: Yanita Rahmasari, S.K.Pm \\n• Anggota: Wiwik Ambarwati, S.I.Kom \\n• Anggota: Mistini, S. Pd\",\n  \"dasar_hukum\": \"Undang-Undang Nomor 17 Tahun 2023 Tentang Kesehatan; Surat Edaran Menteri Kesehatan Republik Indonesia Nomor HK.02.01/MENKES/6/2024 tentang Penyelenggaraan Perizinan bagi Tenaga Medis dan Tenaga Kesehatan.\",\n  \"sarana_prasarana\": \"Alat Tulis Kantor; Komputer, Aplikasi Pelayanan dan Jaringan Komunikasi Data; Counter Layanan dan Gedung yang Representatif; Printer; Blanko Permohonan/checklist Persyaratan; Ruang tunggu dengan pendingin udara.\",\n  \"kompetensi_pelaksana\": \"Minimal SLTA; Menguasai Komputer; Mampu bekerja dalam tim; Teliti dan disiplin; Memahami peraturan perundangan yang berlaku.\",\n  \"pengawasan_internal\": \"Dilaksanakan oleh atasan langsung; Dilaksanakan secara continue; Konsisten dalam memberikan teguran dan sanksi; Hubungan kerja yang baik secara vertikal maupun horizontal.\",\n  \"jumlah_pelaksana\": \"Pejabat Fungsional: 1 Orang; Pelaksana: 2 Orang.\",\n  \"jaminan_pelayanan\": \"Diwujudkan dalam kualitas proses pelayanan dan produk pelayanan yang didukung oleh petugas yang berkompeten di bidang tugasnya dengan perilaku pelayanan yang terampil, cepat, tepat, hati-hati dan senyum, salam, sapa, sopan, santun dan tanpa biaya.\",\n  \"jaminan_keamanan_keselamatan\": \"Produk perizinan dapat dipertanggungjawabkan kebenaran dan keabsahannya.\",\n  \"evaluasi_kinerja\": \"Pengukuran dan penerapan 14 komponen standar pelayanan yang dilakukan 2 kali dalam setahun; Melakukan Survei Kepuasan Masyarakat 2 kali dalam setahun; Evaluasi pengembangan budaya kerja aparatur untuk mengetahui sejauh mana pola pikir, sikap, dan perilaku aparatur dalam melaksanakan tugas dan fungsinya.\",\n  \"sumber\": \"SPP DPMPTSP TAHUN 2025, bagian 3 PERIZINAN NON BERUSAHA MELALUI APLIKASI MPP DIGITAL, halaman PDF 11–13 (nomor cetak 8–10). Transkripsi untuk dummy; bukan integrasi SISDMK/SKP.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) { pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true)); }",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 — POST /api/v1/pendaftaran",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/pendaftaran",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\",\n    \"telepon\": \"080000000000\",\n    \"alamat\": \"Alamat dummy\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"mpp-digital-baru\",\n    \"mpp-digital-perpanjangan\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Membuat pendaftaran dummy multi-IPP. Tanggal otomatis hari ini Asia/Jakarta jika kosong; bisa diubah di collection variables. Token dan ID disimpan otomatis."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get('tanggal_kunjungan')) {",
+              "  const jakarta = new Date(Date.now() + 7 * 60 * 60 * 1000);",
+              "  pm.collectionVariables.set('tanggal_kunjungan', jakarta.toISOString().slice(0, 10));",
+              "}",
+              "pm.collectionVariables.unset('barcode_token');",
+              "pm.collectionVariables.unset('pendaftaran_id');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "  pm.test('Barcode token', function () { pm.expect(body.data.barcodeToken).to.match(/^[0-9a-f]{48}$/); });",
+              "  pm.collectionVariables.set('barcode_token', body.data.barcodeToken);",
+              "  pm.collectionVariables.set('pendaftaran_id', body.data.id);",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 — POST /api/v1/barcode/image",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/barcode/image",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"barcode_token\": \"{{barcode_token}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Lihat respons PNG di Preview. Memakai token hasil pendaftaran."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('PNG barcode', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 — POST /api/v1/barcode/scan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/barcode/scan",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"barcode_token\": \"{{barcode_token}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Menampilkan snapshot data pendaftaran. Boleh diulang tanpa check-in atau nomor baru."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code < 300) {",
+              "  const body = pm.response.json();",
+              "  pm.test('Response envelope', function () { pm.expect(body.success).to.eql(true); pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty; });",
+              "  pm.test('Scan sesuai pendaftaran, tanpa nomor antrean', function () { pm.expect(body.data.id).to.eql(pm.collectionVariables.get('pendaftaran_id')); pm.expect(body.data.nomorAntrean).to.eql(null); });",
+              "}",
+              "pm.test('Four-field JSON envelope', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['data','message','statusCode','success']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Jenis layanan berdasarkan IPP (path)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/ipp/{{kode_ipp}}/jenis-layanan"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response ordered envelope', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+              "pm.test('Data array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Layanan berdasarkan jenis (path)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/jenis-layanan/{{jenis_id}}/layanan"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response ordered envelope', () => pm.expect(Object.keys(pm.response.json())).to.eql(['statusCode','success','message','data']));",
+              "pm.test('Data array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
