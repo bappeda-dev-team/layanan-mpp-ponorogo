@@ -12,7 +12,9 @@ import (
 
 // TypeRepository is separate so existing schedule/standard adapters stay small.
 type TypeRepository interface {
+	CreateIPP(context.Context, entity.IPP) error
 	GeraiForIPP(context.Context, string) (string, error)
+	UsedQuota(context.Context, string, string) (map[string]int, error)
 	Types(context.Context, string) ([]entity.ServiceType, error)
 	IPPs(context.Context) ([]entity.IPP, error)
 	Type(context.Context, string) (entity.ServiceType, error)
@@ -42,6 +44,22 @@ func (s TypeService) List(ctx context.Context, kode string) ([]entity.ServiceTyp
 	}
 	return out, nil
 }
+func (s TypeService) ListWithQuota(ctx context.Context, kode, tanggal string) ([]entity.ServiceType, map[string]int, error) {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	if tanggal == "" {
+		tanggal = s.now().In(loc).Format("2006-01-02")
+	}
+	if _, err := time.ParseInLocation("2006-01-02", tanggal, loc); err != nil || len(tanggal) != 10 {
+		return nil, nil, apperror.Validation(map[string]string{"tanggal": "Wajib YYYY-MM-DD yang valid"})
+	}
+	items, err := s.List(ctx, kode)
+	if err != nil {
+		return nil, nil, err
+	}
+	used, err := s.Repo.UsedQuota(ctx, kode, tanggal)
+	return items, used, err
+}
+
 func (s TypeService) Get(ctx context.Context, id string) (entity.ServiceType, error) {
 	v, err := s.Repo.Type(ctx, id)
 	if err == nil {
@@ -134,4 +152,37 @@ func (s TypeService) Update(ctx context.Context, id string, req entity.TypeInput
 		return v, err
 	}
 	return s.Get(ctx, id)
+}
+
+func (s TypeService) CreateIPP(ctx context.Context, req entity.CreateIPPInput) (entity.IPP, error) {
+	if _, err := identity.Require(ctx, identity.SuperAdmin); err != nil {
+		return entity.IPP{}, err
+	}
+	code, name := strings.TrimSpace(req.Kode), strings.TrimSpace(req.Nama)
+	if code == "" || len(code) > 100 || name == "" || len(name) > 255 {
+		return entity.IPP{}, apperror.BadRequest("kode_ipp dan ipp wajib diisi; maksimal 100 dan 255 byte")
+	}
+	if req.KodeGerai != nil {
+		gerai := strings.TrimSpace(*req.KodeGerai)
+		if gerai == "" || len(gerai) > 100 {
+			return entity.IPP{}, apperror.BadRequest("kode_gerai harus berisi 1–100 byte jika dikirim")
+		}
+		req.KodeGerai = &gerai
+	}
+	if req.Singkatan != nil {
+		singkatan := strings.TrimSpace(*req.Singkatan)
+		if singkatan == "" || len(singkatan) > 100 {
+			return entity.IPP{}, apperror.BadRequest("singkatan harus berisi 1–100 byte jika dikirim")
+		}
+		req.Singkatan = &singkatan
+	}
+	key, err := opaque.GenerateBytes(16)
+	if err != nil {
+		return entity.IPP{}, err
+	}
+	ipp := entity.IPP{ID: key, Kode: code, Nama: name, KodeGerai: req.KodeGerai, Logo: req.Logo, Singkatan: req.Singkatan}
+	if err = s.Repo.CreateIPP(ctx, ipp); err != nil {
+		return entity.IPP{}, err
+	}
+	return ipp, nil
 }

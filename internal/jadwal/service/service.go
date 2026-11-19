@@ -9,7 +9,6 @@ import (
 )
 
 type Repository interface {
-	Calendar(context.Context, string) (entity.Kalender, error)
 	Availability(context.Context, string, string, string, time.Time) (entity.Ketersediaan, error)
 }
 type Service struct {
@@ -24,14 +23,11 @@ func code(value string) (string, error) {
 	}
 	return value, nil
 }
-func (s Service) Calendar(ctx context.Context, kode string) (entity.Kalender, error) {
-	v, err := code(kode)
-	if err != nil {
-		return entity.Kalender{}, err
-	}
-	return s.Repo.Calendar(ctx, v)
-}
 func (s Service) Availability(ctx context.Context, kode, kind, date string) (entity.Ketersediaan, error) {
+	kind = strings.TrimSpace(kind)
+	if kind == "" {
+		return entity.Ketersediaan{}, apperror.Validation(map[string]string{"jenis_id": "Wajib diisi"})
+	}
 	v, err := code(kode)
 	if err != nil {
 		return entity.Ketersediaan{}, err
@@ -44,5 +40,5 @@ func (s Service) Availability(ctx context.Context, kode, kind, date string) (ent
 	if s.Now != nil {
 		now = s.Now()
 	}
-	return s.Repo.Availability(ctx, v, strings.TrimSpace(kind), date, now)
+	return s.Repo.Availability(ctx, v, kind, date, now)
 }

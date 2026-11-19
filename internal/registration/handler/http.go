@@ -27,7 +27,7 @@ func failure(c *gin.Context, err error) {
 	apiresponse.Fail(c, err)
 }
 func (h Handler) Register(r *gin.Engine) {
-	r.GET("/health", func(c *gin.Context) { Reply(c, 200, "Berhasil", gin.H{"mode": "development_dummy"}) })
+	r.GET("/health", func(c *gin.Context) { Reply(c, 200, "Berhasil", gin.H{"status": "ok"}) })
 	v := r.Group("/api/v1")
 	v.GET("/layanan", h.catalog)
 	v.GET("/jenis-layanan/:id/layanan", h.catalog)
@@ -41,7 +41,7 @@ func (h Handler) Register(r *gin.Engine) {
 			failure(c, err)
 			return
 		}
-		Reply(c, 201, "Pendaftaran dummy berhasil", out)
+		Reply(c, 201, "Pendaftaran berhasil", out)
 	})
 	v.POST("/pendaftaran/batal", func(c *gin.Context) {
 		var req struct {
@@ -59,13 +59,20 @@ func (h Handler) Register(r *gin.Engine) {
 	})
 	v.POST("/barcode/scan", func(c *gin.Context) {
 		var req struct {
-			Token string `json:"barcode_token"`
+			Token      string `json:"barcode_token"`
+			ManualCode string `json:"manual_code"`
 		}
-		if c.ShouldBindJSON(&req) != nil {
-			apiresponse.Fail(c, apperror.BadRequest("Invalid JSON format or malformed request body"))
+		if c.ShouldBindJSON(&req) != nil || (req.Token == "") == (req.ManualCode == "") {
+			apiresponse.Fail(c, apperror.BadRequest("Kirim salah satu dari barcode_token atau manual_code"))
 			return
 		}
-		out, err := h.Service.Scan(c.Request.Context(), req.Token)
+		var out entity.Registration
+		var err error
+		if req.ManualCode != "" {
+			out, err = h.Service.ScanManual(c.Request.Context(), req.ManualCode)
+		} else {
+			out, err = h.Service.Scan(c.Request.Context(), req.Token)
+		}
 		if err != nil {
 			failure(c, err)
 			return
@@ -134,6 +141,8 @@ func (h Handler) catalog(c *gin.Context) {
 				seen[s.IPPID] = true
 				data = append(data, gin.H{"id": s.IPPID, "kode_ipp": s.KodeIPP, "ipp": s.IPP, "logo_img": s.Logo})
 			}
+		case "/api/v1/jenis-layanan/:id/layanan":
+			data = append(data, serviceByType(s))
 		default:
 			data = append(data, s)
 		}

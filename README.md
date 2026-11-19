@@ -19,6 +19,83 @@ make run
 
 Semua perintah Makefile membaca `.env` otomatis dan memakai PostgreSQL lokal, tanpa Docker. `make db` hanya mengecek koneksi, bukan membuat database. Restart API tidak menghapus pendaftaran. Migration dan seed aman dijalankan ulang. `make test` menjalankan vet, unit test, dan race test. Jangan gunakan NIK asli; contoh dummy 0000000000000001. CORS_ORIGIN harus sama dengan origin frontend (default http://localhost:3000). Untuk akses perangkat lain atur HTTP_ADDR secara eksplisit; backend ini hanya untuk development.
 
+## Jalankan dengan Docker Compose
+
+Prasyarat: Docker dengan Compose v2. Salin `.env.example` ke `.env` jika belum ada,
+lalu isi `POSTGRES_PASSWORD`, `BASIC_AUTH_PASSWORD`, dan `PII_MASTER_KEY`.
+Untuk instalasi baru, buat kunci PII dengan `openssl rand -base64 32`, lalu simpan
+hasilnya di `.env`. Pertahankan kunci yang sama jika database sudah berisi data.
+Isi juga `SEED_SUPERADMIN_PASSWORD` sebelum menjalankan seed.
+
+```sh
+docker compose up -d --build
+# Opsional: isi katalog IPP dan akun Super Admin setelah migrasi selesai.
+docker compose run --rm seed
+docker compose ps
+docker compose logs -f api
+```
+
+Dockerfile menjalankan `go vet ./...` dan `go test -count=1 ./...` sebelum
+membangun binary; build berhenti jika salah satu pemeriksaan gagal. Untuk hanya
+menjalankan tahap pengujian gunakan `make test-docker`. Layer pengujian dapat
+memakai cache Docker; tambahkan `--no-cache` pada `docker build --target test .`
+untuk memaksa eksekusi ulang. Tes integrasi database/Redis dilewati jika
+`TEST_DATABASE_URL`/`TEST_REDIS_URL` tidak diisi; tahap ini tidak memvalidasi
+koneksi layanan Compose. `make test` lokal juga menjalankan race detector.
+
+API tersedia di http://localhost:8080 dan Swagger di http://localhost:8080/swagger/.
+Compose menjalankan PostgreSQL, Redis, migrasi satu kali, lalu API. Kegagalan migrasi
+mencegah API dimulai. Backend masih memakai `APP_ENV=development` sesuai batasan
+aplikasi. Image berisi binary API dan runner database; migrasi SQL serta Swagger
+tertanam di binary, dan `.env` tidak dimasukkan ke image.
+
+Compose menggunakan host internal `db` dan `redis`, sehingga `DATABASE_URL`,
+`REDIS_URL`, dan `HTTP_ADDR` lokal di `.env` tidak perlu diubah. PostgreSQL tersedia
+di host pada `127.0.0.1:5433`; Redis hanya tersedia di jaringan Compose.
+Port API dan PostgreSQL dapat diganti lewat `API_PORT` dan `POSTGRES_PORT`.
+Untuk menjalankan Go lokal dengan PostgreSQL Compose, arahkan `DATABASE_URL` lokal
+ke port 5433; konfigurasi Redis lokal tetap harus disediakan sendiri.
+
+```sh
+docker compose stop
+# Menghapus container dan jaringan, mempertahankan data PostgreSQL/Redis.
+docker compose down
+```
+
+Data disimpan pada volume `mpp_data` dan `redis_data`. Hindari `docker compose down -v`
+jika data masih dibutuhkan. Jika volume PostgreSQL sudah ada, gunakan kredensial
+volume tersebut; mengubah password di `.env` tidak mengubah password database existing.
+
+## Development dengan hot reload
+
+Jalankan `make dev` untuk memakai Air v1.63.0 (diunduh pada pemakaian pertama).
+PostgreSQL dan Redis sesuai `.env` harus sudah berjalan. Hentikan API lama terlebih
+dahulu agar port 8080 tersedia. Setiap perubahan kode Go, `go.mod`, `go.sum`, SQL,
+aset Swagger, atau `.env` akan memicu build ulang dan restart API otomatis.
+File `_test.go` tidak memicu restart; jalankan `make test` untuk pengujian.
+Jika build gagal, Air menampilkan error dan menunggu perbaikan kode.
+
+Untuk menjalankan seluruh layanan lewat Docker dengan hot reload:
+
+```sh
+make dev-docker
+# Atau:
+docker compose -f compose.yaml -f compose.dev.yaml up --build
+```
+
+Source lokal dipasang ke container dan perubahan dideteksi dengan polling agar
+berfungsi di Docker Desktop. Cache Go disimpan pada volume khusus development.
+Mode ini memakai target image `dev`; build image biasa tetap menjalankan tahap tes.
+Migrasi berjalan saat stack dimulai, bukan setiap file SQL berubah. Setelah mengubah
+migrasi, jalankan `docker compose run --rm migrate` lalu
+`docker compose -f compose.yaml -f compose.dev.yaml restart api`. Seed tetap dijalankan secara eksplisit.
+
+Pada Docker, konfigurasi environment berasal dari Compose. Setelah mengubah nilai
+`.env`, jalankan ulang `make dev-docker` agar container dibuat ulang dengan nilai
+terbaru. Untuk kembali ke image runtime biasa gunakan
+`docker compose up -d --build`. Hot reload otomatis me-restart proses Go; koneksi
+aktif dapat terputus sementara saat proses diganti.
+
 ## Endpoint
 
 | Method | Path | Fungsi |
@@ -101,3 +178,7 @@ Login sekarang memerlukan CAPTCHA gambar 4 karakter: [Panduan CAPTCHA](docs/logi
 Redis sekarang diperlukan untuk CAPTCHA dan pembatasan login. `.env` lokal memakai Redis 127.0.0.1:6379 dengan namespace MPP; akun/sesi/absensi tetap PostgreSQL. [Panduan Redis dan cutover](docs/redis-auth.md). Tidak perlu migrate atau seed untuk perubahan ini.
 
 [Registrasi/login masyarakat, booking guest/user, dan riwayat](docs/user-masyarakat.md). Collection: api/postman/10_user_masyarakat.postman_collection.json.
+
+## Penugasan mingguan
+
+POST `/api/v1/admin/penugasan` kini memakai `hari: ["Senin", "Rabu"]`, tanpa `tanggal`. Jalankan `make migrate` lalu restart backend untuk mengonversi penugasan lama. Login mengikuti hari dan jam shift, termasuk lintas tengah malam; absensi tetap per tanggal. Lihat [panduan penugasan mingguan](docs/penugasan-mingguan.md).

@@ -47,6 +47,16 @@ func (s Service) Register(ctx context.Context, v entity.RegisterInput, client st
 	v.TempatLahir = strings.TrimSpace(v.TempatLahir)
 	v.Email = strings.ToLower(strings.TrimSpace(v.Email))
 	v.NomorTelepon = strings.TrimSpace(v.NomorTelepon)
+	if v.NIK != nil {
+		nik := strings.TrimSpace(*v.NIK)
+		if nik == "" {
+			v.NIK = nil
+		} else if len(nik) != 16 || strings.Trim(nik, "0123456789") != "" {
+			return entity.User{}, apperror.BadRequest("NIK harus tepat 16 digit angka")
+		} else {
+			v.NIK = &nik
+		}
+	}
 	loc, _ := time.LoadLocation("Asia/Jakarta")
 	birth, err := time.ParseInLocation("2006-01-02", v.TanggalLahir, loc)
 	if err != nil || birth.Year() < 1 || birth.Format("2006-01-02") > s.now().In(loc).Format("2006-01-02") {

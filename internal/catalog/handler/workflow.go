@@ -46,7 +46,7 @@ func (h WorkflowHandler) Register(r *gin.Engine) {
 		}
 		apiresponse.Write(c, 201, "Success submit paket katalog", out)
 	})
-	v.POST("/jenis-layanan/verifikasi", httpserver.Only(id.SuperAdmin), func(c *gin.Context) {
+	v.PUT("/jenis-layanan/verifikasi", httpserver.Only(id.SuperAdmin), func(c *gin.Context) {
 		var req struct {
 			ID      string `json:"id"`
 			Status  string `json:"status_verifikasi"`

@@ -90,7 +90,7 @@ func TestRedisFailureBeforeCommitRollsBackOperator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = work.Assign(ctx, se.AssignmentInput{PegawaiID: op.ID, LoketID: loket.ID, ShiftID: shift.ID, Tanggal: "2026-11-16"}); err != nil {
+	if _, err = work.Assign(ctx, se.AssignmentInput{PegawaiID: op.ID, LoketID: loket.ID, ShiftID: shift.ID, Hari: []string{"Senin"}}); err != nil {
 		t.Fatal(err)
 	}
 	first, err := s.serviceLogin(context.Background(), op.Email, testsupport.Password, "fault-client")

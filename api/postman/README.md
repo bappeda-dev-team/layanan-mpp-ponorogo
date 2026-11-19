@@ -108,3 +108,5 @@ Collection 09 atau folder baru pada collection utama menyediakan GET jadwal per 
 CAPTCHA dan counter login kini memakai Redis. Payload/Basic Auth/Bearer tidak berubah. Jika Redis tidak tersedia, request CAPTCHA/login mendapat 503; akun/sesi/absensi tetap PostgreSQL. Setelah pergantian backend ambil CAPTCHA baru.
 
 Collection 10: akun masyarakat. Register/login menggunakan Basic Auth dan CAPTCHA baru. Isi user_email/user_password; token tersimpan sebagai user_token. Booking login menautkan riwayat; guest tidak otomatis diklaim. Lihat docs/user-masyarakat.md.
+
+Penugasan kini mingguan: POST `/api/v1/admin/penugasan` mengirim `hari: ["Senin", "Rabu"]`, tanpa `tanggal`. Import ulang collection shift/penugasan setelah migrasi. Login operator mengikuti hari dan jam shift, termasuk lintas tengah malam. Absensi tetap per tanggal.

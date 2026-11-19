@@ -1,0 +1,25 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -o ./tmp/app ./cmd/app"
+bin = "./tmp/app"
+include_ext = ["go", "mod", "sum", "sql", "json", "html", "css", "js"]
+include_file = [".env"]
+exclude_dir = [".git", ".idea", "tmp", "vendor", "node_modules"]
+exclude_regex = ["_test\\.go$"]
+exclude_unchanged = true
+delay = 500
+# Polling also detects bind-mounted file changes on Docker Desktop.
+poll = true
+poll_interval = 500
+stop_on_error = true
+send_interrupt = true
+kill_delay = "12s"
+log = "build-errors.log"
+
+[log]
+time = true
+
+[misc]
+clean_on_exit = true

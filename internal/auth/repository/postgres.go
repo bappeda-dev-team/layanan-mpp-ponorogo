@@ -52,7 +52,21 @@ func (r Repository) StartSession(ctx context.Context, checked entity.Account, id
 	out.User.SessionID = id
 	out.ExpiresAt = expires
 	if a.Role == entity.Operator {
-		rows, err := tx.QueryContext(ctx, `SELECT n.id,n.loket_id,l.nomor_loket,s.nama,to_char(n.tanggal,'YYYY-MM-DD'),n.mulai_at,n.selesai_at FROM penugasan_operator n JOIN loket l ON (l.id,l.kode_ipp)=(n.loket_id,n.kode_ipp) JOIN shift s ON (s.id,s.kode_ipp)=(n.shift_id,n.kode_ipp) WHERE n.pegawai_id=$1 AND n.aktif AND l.aktif AND s.aktif AND n.mulai_at<=$2 AND $2<n.selesai_at ORDER BY n.id LIMIT 2 FOR UPDATE OF n`, a.ID, now)
+		// Materialize only the current occurrence. Each week keeps separate attendance.
+		_, err = tx.ExecContext(ctx, `INSERT INTO penugasan_operator(id,kode_ipp,pegawai_id,loket_id,shift_id,tanggal,mulai_at,selesai_at,mingguan_id)
+ SELECT md5(n.id||':'||d::date::text),n.kode_ipp,n.pegawai_id,n.loket_id,n.shift_id,d::date,
+ (d::date+s.jam_mulai) AT TIME ZONE 'Asia/Jakarta',
+ (d::date+s.jam_selesai+CASE WHEN s.jam_selesai<s.jam_mulai THEN interval '1 day' ELSE interval '0 day' END) AT TIME ZONE 'Asia/Jakarta',n.id
+ FROM penugasan_mingguan n JOIN shift s ON s.id=n.shift_id JOIN loket l ON l.id=n.loket_id
+ CROSS JOIN LATERAL generate_series(($2::timestamptz AT TIME ZONE 'Asia/Jakarta')::date-1,($2::timestamptz AT TIME ZONE 'Asia/Jakarta')::date,interval '1 day') d
+ WHERE n.pegawai_id=$1 AND n.aktif AND s.aktif AND l.aktif AND extract(isodow FROM d)::int=ANY(n.hari)
+ AND (d::date+s.jam_mulai) AT TIME ZONE 'Asia/Jakarta'<=$2
+ AND $2<(d::date+s.jam_selesai+CASE WHEN s.jam_selesai<s.jam_mulai THEN interval '1 day' ELSE interval '0 day' END) AT TIME ZONE 'Asia/Jakarta'
+ ON CONFLICT(mingguan_id,tanggal) DO NOTHING`, a.ID, now)
+		if err != nil {
+			return out, err
+		}
+		rows, err := tx.QueryContext(ctx, `SELECT n.id,n.loket_id,l.nomor_loket,s.nama,to_char(n.tanggal,'YYYY-MM-DD'),n.mulai_at,n.selesai_at FROM penugasan_operator n JOIN penugasan_mingguan w ON w.id=n.mingguan_id AND w.aktif JOIN loket l ON (l.id,l.kode_ipp)=(n.loket_id,n.kode_ipp) JOIN shift s ON (s.id,s.kode_ipp)=(n.shift_id,n.kode_ipp) WHERE n.pegawai_id=$1 AND n.aktif AND l.aktif AND s.aktif AND n.mulai_at<=$2 AND $2<n.selesai_at ORDER BY n.id LIMIT 2 FOR UPDATE OF n`, a.ID, now)
 		if err != nil {
 			return out, err
 		}
@@ -162,7 +176,7 @@ func (r Repository) OperatorContext(ctx context.Context, p entity.Principal, now
 	}
 	var assignment, loket, nomor string
 	var start, end time.Time
-	err := r.DB.QueryRowContext(ctx, `SELECT n.id,l.id,l.nomor_loket,n.mulai_at,n.selesai_at FROM penugasan_operator n JOIN loket l ON (l.id,l.kode_ipp)=(n.loket_id,n.kode_ipp) JOIN shift s ON (s.id,s.kode_ipp)=(n.shift_id,n.kode_ipp) WHERE n.id=$1 AND n.pegawai_id=$2 AND n.aktif AND l.aktif AND s.aktif AND n.mulai_at<=$3 AND $3<n.selesai_at`, *p.PenugasanID, p.ID, now).Scan(&assignment, &loket, &nomor, &start, &end)
+	err := r.DB.QueryRowContext(ctx, `SELECT n.id,l.id,l.nomor_loket,n.mulai_at,n.selesai_at FROM penugasan_operator n JOIN penugasan_mingguan w ON w.id=n.mingguan_id AND w.aktif JOIN loket l ON (l.id,l.kode_ipp)=(n.loket_id,n.kode_ipp) JOIN shift s ON (s.id,s.kode_ipp)=(n.shift_id,n.kode_ipp) WHERE n.id=$1 AND n.pegawai_id=$2 AND n.aktif AND l.aktif AND s.aktif AND n.mulai_at<=$3 AND $3<n.selesai_at`, *p.PenugasanID, p.ID, now).Scan(&assignment, &loket, &nomor, &start, &end)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperror.Forbidden("Penugasan shift tidak aktif")
 	}

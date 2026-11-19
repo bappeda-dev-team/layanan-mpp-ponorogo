@@ -1,2 +1,5 @@
 .env
 *.test
+
+# Hot reload build output
+/tmp/

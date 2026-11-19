@@ -381,14 +381,14 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"pegawai_id\": \"{{pegawai_id}}\",\n  \"loket_id\": \"{{loket_id}}\",\n  \"shift_id\": \"{{shift_id}}\",\n  \"tanggal\": \"{{tanggal_penugasan}}\"\n}",
+          "raw": "{\n  \"pegawai_id\": \"{{pegawai_id}}\",\n  \"loket_id\": \"{{loket_id}}\",\n  \"shift_id\": \"{{shift_id}}\",\n  \"hari\": [\n    \"Senin\",\n    \"Rabu\"\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
         },
-        "description": "Respons: ipp, nama, nomorLoket, shift, hari, tanggal, mulai, selesai; hari Indonesia dan waktu WIB. Tidak mengembalikan ID; ID penugasan tetap tersedia pada GET daftar penugasan."
+        "description": "Penugasan mingguan berulang; kirim hari tanpa tanggal. Respons: id, ipp, nama, nomorLoket, shift, hari[]. Login hanya selama shift yang ditugaskan (WIB), termasuk setelah tengah malam. Jadwal bentrok ditolak 409."
       },
       "event": [
         {

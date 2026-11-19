@@ -10,6 +10,7 @@ import (
 	"mpp-be-consent/internal/platform/httpserver"
 	"mpp-be-consent/pkg/apiresponse"
 	"mpp-be-consent/pkg/apperror"
+	"mpp-be-consent/pkg/httpinput"
 )
 
 type TypeHandler struct{ Service service.TypeService }
@@ -40,7 +41,19 @@ func (h TypeHandler) Register(r *gin.Engine) {
 		}
 		c.JSON(200, apiresponse.GetAll(out, "IPP"))
 	})
-	r.GET("/api/v1/ipp/:kodeIpp/jenis-layanan", h.list)
+	r.POST("/api/v1/ipp", httpserver.Only(identity.SuperAdmin), func(c *gin.Context) {
+		var req entity.CreateIPPInput
+		if !httpinput.Bind(c, &req) {
+			return
+		}
+		out, err := h.Service.CreateIPP(c.Request.Context(), req)
+		if err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		apiresponse.Write(c, 201, "Success create IPP", out)
+	})
+	r.GET("/api/v1/ipp/:kodeIpp/jenis-layanan", h.listWithQuota)
 	v.GET("/:id", func(c *gin.Context) {
 		out, err := h.Service.Get(c.Request.Context(), c.Param("id"))
 		if err != nil {
@@ -96,4 +109,23 @@ func (h TypeHandler) list(c *gin.Context) {
 		return
 	}
 	c.JSON(200, apiresponse.GetAll(typeResponses(out), "Jenis Layanan"))
+}
+
+func (h TypeHandler) listWithQuota(c *gin.Context) {
+	items, used, err := h.Service.ListWithQuota(c.Request.Context(), c.Param("kodeIpp"), c.Query("tanggal"))
+	if err != nil {
+		apiresponse.Fail(c, err)
+		return
+	}
+	type quotaResponse struct {
+		TypeResponse
+		KuotaTerpakai int `json:"kuotaTerpakai"`
+		SisaKuota     int `json:"sisaKuota"`
+	}
+	out := make([]quotaResponse, 0, len(items))
+	for _, item := range items {
+		n := used[item.ID]
+		out = append(out, quotaResponse{typeResponse(item), n, max(0, item.Kuota-n)})
+	}
+	c.JSON(200, apiresponse.GetAll(out, "Jenis Layanan"))
 }

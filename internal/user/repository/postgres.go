@@ -16,12 +16,13 @@ import (
 
 type Repository struct{ DB *sqlx.DB }
 
-const columns = `user_id,nama,alamat,jenis_kelamin,tempat_lahir,to_char(tanggal_lahir,'YYYY-MM-DD'),nomor_telepon,password,aktif`
+const columns = `user_id,nama,alamat,jenis_kelamin,tempat_lahir,to_char(tanggal_lahir,'YYYY-MM-DD'),nomor_telepon,password,aktif,nik`
 
 func scan(row interface{ Scan(...any) error }) (entity.Account, error) {
 	var a entity.Account
 	var phone string
-	err := row.Scan(&a.ID, &a.Nama, &a.Alamat, &a.JenisKelamin, &a.TempatLahir, &a.TanggalLahir, &phone, &a.PasswordHash, &a.Aktif)
+	var encryptedNIK *string
+	err := row.Scan(&a.ID, &a.Nama, &a.Alamat, &a.JenisKelamin, &a.TempatLahir, &a.TanggalLahir, &phone, &a.PasswordHash, &a.Aktif, &encryptedNIK)
 	if err != nil {
 		return a, err
 	}
@@ -30,7 +31,17 @@ func scan(row interface{ Scan(...any) error }) (entity.Account, error) {
 		return a, err
 	}
 	a.NomorTelepon, err = p.DecryptPhone(a.ID, phone)
-	return a, err
+	if err != nil {
+		return a, err
+	}
+	if encryptedNIK != nil {
+		nik, err := p.Decrypt("user:"+a.ID, *encryptedNIK)
+		if err != nil {
+			return a, err
+		}
+		a.NIK = &nik
+	}
+	return a, nil
 }
 func (r Repository) Create(ctx context.Context, key string, v entity.RegisterInput, hash string) (entity.User, error) {
 	p, err := pii.Load()
@@ -41,7 +52,16 @@ func (r Repository) Create(ctx context.Context, key string, v entity.RegisterInp
 	if err != nil {
 		return entity.User{}, err
 	}
-	_, err = r.DB.ExecContext(ctx, `INSERT INTO "user"(user_id,nama,alamat,email,jenis_kelamin,tempat_lahir,tanggal_lahir,nomor_telepon,password) VALUES($1,$2,$3,$4,$5,$6,$7::date,$8,$9)`, key, v.Nama, v.Alamat, p.Hash("user-email", v.Email), v.JenisKelamin, v.TempatLahir, v.TanggalLahir, phone, hash)
+	var encryptedNIK *string
+	if v.NIK != nil {
+		// The user prefix keeps ciphertext bound to the account type as well as the ID.
+		value, err := p.Encrypt("user:"+key, *v.NIK)
+		if err != nil {
+			return entity.User{}, err
+		}
+		encryptedNIK = &value
+	}
+	_, err = r.DB.ExecContext(ctx, `INSERT INTO "user"(user_id,nama,alamat,email,jenis_kelamin,tempat_lahir,tanggal_lahir,nomor_telepon,password,nik) VALUES($1,$2,$3,$4,$5,$6,$7::date,$8,$9,$10)`, key, v.Nama, v.Alamat, p.Hash("user-email", v.Email), v.JenisKelamin, v.TempatLahir, v.TanggalLahir, phone, hash, encryptedNIK)
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return entity.User{}, apperror.Conflict("Email sudah digunakan")

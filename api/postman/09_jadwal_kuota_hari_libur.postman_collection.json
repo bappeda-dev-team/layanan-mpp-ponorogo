@@ -9,32 +9,10 @@
       "name": "Jadwal & Availability",
       "item": [
         {
-          "name": "List Jadwal per IPP",
+          "name": "List Jenis Layanan dan Kuota per IPP",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/jadwal?kode_ipp={{jadwal_kode_ipp}}",
-            "auth": {
-              "type": "noauth"
-            },
-            "header": []
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cek Tanggal Available — Seluruh Jenis",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/jadwal/available?kode_ipp={{jadwal_kode_ipp}}&tanggal={{tanggal_kunjungan}}",
+            "url": "{{base_url}}/api/v1/ipp/{{jadwal_kode_ipp}}/jenis-layanan?tanggal={{tanggal_kunjungan}}",
             "auth": {
               "type": "noauth"
             },
@@ -245,7 +223,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\",\n    \"telepon\": \"\",\n    \"alamat\": \"\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"alamat\": \"Alamat dummy\",\n    \"email\": \"pemohon@example.com\",\n    \"nik\": \"0000000000000001\",\n    \"jenis_kelamin\": \"L\",\n    \"tempat_lahir\": \"Madiun\",\n    \"tanggal_lahir\": \"1998-04-07\",\n    \"nomor_telepon\": \"081234567890\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

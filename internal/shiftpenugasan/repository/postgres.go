@@ -94,20 +94,28 @@ func (r Repository) Assign(ctx context.Context, key string, v entity.AssignmentI
 	if err != nil {
 		return out, err
 	}
-	loc, _ := time.LoadLocation("Asia/Jakarta")
-	start, err := time.ParseInLocation("2006-01-02 15:04", v.Tanggal+" "+startClock, loc)
-	if err != nil {
-		return out, err
+	dayNumbers := make([]int, 0, len(v.Hari))
+	for _, day := range v.Hari {
+		for i, name := range entity.Days {
+			if name == day {
+				dayNumbers = append(dayNumbers, i+1)
+			}
+		}
 	}
-	end, err := time.ParseInLocation("2006-01-02 15:04", v.Tanggal+" "+endClock, loc)
-	if err != nil {
-		return out, err
-	}
-	if !end.After(start) {
-		end = end.AddDate(0, 0, 1)
-	}
+	daysJSON, _ := json.Marshal(dayNumbers)
 	var overlap bool
-	err = tx.GetContext(ctx, &overlap, "SELECT EXISTS(SELECT 1 FROM penugasan_operator WHERE aktif AND (pegawai_id=$1 OR loket_id=$2) AND mulai_at<$4 AND selesai_at>$3)", v.PegawaiID, v.LoketID, start, end)
+	// Compare intervals on a weekly timeline, including Sunday-to-Monday wrap.
+	err = tx.GetContext(ctx, &overlap, `WITH proposed AS (
+ SELECT (d::int-1)*86400+extract(epoch FROM $4::time) AS start,
+ (d::int-1)*86400+extract(epoch FROM $5::time)+CASE WHEN $5::time<$4::time THEN 86400 ELSE 0 END AS finish
+ FROM jsonb_array_elements_text($3::jsonb) d
+ ), existing AS (
+ SELECT (d-1)*86400+extract(epoch FROM s.jam_mulai) AS start,
+ (d-1)*86400+extract(epoch FROM s.jam_selesai)+CASE WHEN s.jam_selesai<s.jam_mulai THEN 86400 ELSE 0 END AS finish
+ FROM penugasan_mingguan n JOIN shift s ON s.id=n.shift_id CROSS JOIN LATERAL unnest(n.hari) d
+ WHERE n.aktif AND (n.pegawai_id=$1 OR n.loket_id=$2)
+ ) SELECT EXISTS(SELECT 1 FROM proposed p CROSS JOIN existing e CROSS JOIN generate_series(-1,1) w
+ WHERE p.start<e.finish+w*604800 AND e.start+w*604800<p.finish)`, v.PegawaiID, v.LoketID, string(daysJSON), startClock, endClock)
 	if err != nil {
 		return out, err
 	}
@@ -117,13 +125,15 @@ func (r Repository) Assign(ctx context.Context, key string, v entity.AssignmentI
 	if err = tx.GetContext(ctx, &namaIPP, "SELECT ipp FROM instansi_perangkat_daerah WHERE kode_ipp=$1", *p.KodeIPP); err != nil {
 		return out, err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO penugasan_operator(id,kode_ipp,pegawai_id,loket_id,shift_id,tanggal,mulai_at,selesai_at) VALUES($1,$2,$3,$4,$5,$6::date,$7,$8)", key, *p.KodeIPP, v.PegawaiID, v.LoketID, v.ShiftID, v.Tanggal, start, end)
+	_, err = tx.ExecContext(ctx, `INSERT INTO penugasan_mingguan(id,kode_ipp,pegawai_id,loket_id,shift_id,hari)
+ VALUES($1,$2,$3,$4,$5,ARRAY(SELECT value::int FROM jsonb_array_elements_text($6::jsonb)))`, key, *p.KodeIPP, v.PegawaiID, v.LoketID, v.ShiftID, string(daysJSON))
 	if err != nil {
 		return out, dbaccess.MapError(err)
 	}
-	out = entity.Assignment{NamaIPP: namaIPP, NamaPegawai: namaPegawai, NomorLoket: nomorLoket, NamaShift: namaShift, ID: key, KodeIPP: *p.KodeIPP, AssignmentInput: v, Mulai: start, Selesai: end}
+	out = entity.Assignment{NamaIPP: namaIPP, NamaPegawai: namaPegawai, NomorLoket: nomorLoket, NamaShift: namaShift, ID: key, KodeIPP: *p.KodeIPP, AssignmentInput: v}
 	return out, tx.Commit()
 }
+
 func (r Repository) ListShifts(ctx context.Context, date string) (json.RawMessage, error) {
 	p, err := dbaccess.RequireAdmin(ctx)
 	if err != nil {
@@ -140,14 +150,13 @@ func (r Repository) ListAssignments(ctx context.Context, date string) (json.RawM
 		return nil, err
 	}
 	var out json.RawMessage
-	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(json_agg(row_to_json(x)),'[]'::json) FROM (SELECT n.id,n.pegawai_id,p.nama,n.aktif,n.kode_ipp,i.ipp,s.nama AS shift,
- CASE extract(isodow FROM n.tanggal)::int WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' ELSE 'Minggu' END AS hari,
- n.tanggal,l.nomor_loket,
- to_char(n.mulai_at AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD"T"HH24:MI:SS')||'+07:00' AS mulai,
- to_char(n.selesai_at AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD"T"HH24:MI:SS')||'+07:00' AS selesai
- FROM penugasan_operator n JOIN pegawai p ON p.id=n.pegawai_id JOIN loket l ON l.id=n.loket_id
+	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(json_agg(row_to_json(x)),'[]'::json) FROM (
+ SELECT n.id,n.pegawai_id,n.loket_id,n.shift_id,p.nama,n.aktif,n.kode_ipp,i.ipp,s.nama AS shift,
+ ARRAY(SELECT (ARRAY['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'])[d] FROM unnest(n.hari) d ORDER BY d) AS hari,
+ l.nomor_loket,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,to_char(s.jam_selesai,'HH24:MI') AS jam_selesai
+ FROM penugasan_mingguan n JOIN pegawai p ON p.id=n.pegawai_id JOIN loket l ON l.id=n.loket_id
  JOIN shift s ON s.id=n.shift_id JOIN instansi_perangkat_daerah i ON i.kode_ipp=n.kode_ipp
- WHERE n.kode_ipp=$1 AND ($2='' OR n.tanggal=NULLIF($2,'')::date) ORDER BY n.mulai_at DESC,n.id LIMIT 200) x`, *p.KodeIPP, date)
-
+ WHERE n.kode_ipp=$1 AND ($2='' OR extract(isodow FROM NULLIF($2,'')::date)::int=ANY(n.hari))
+ ORDER BY n.id LIMIT 200) x`, *p.KodeIPP, date)
 	return out, err
 }

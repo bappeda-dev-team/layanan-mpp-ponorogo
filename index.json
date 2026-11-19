@@ -1,16 +1,64 @@
 {
   "statusCode": 200,
   "success": true,
-  "message": "Success get Pengajuan Verifikasi",
+  "message": "Success get 1 Layanan",
   "data": [
     {
       "kodeIpp": "2.12.01",
-      "namaIpp": "Dinas Kependudukan dan Catatan Sipil",
+      "logoImg": null,
+      "kodeGerai": "DK",
+      "statusJenis": "nonaktif",
+      "catatan": null,
+      "deskripsi": "Layanan penerbitan Kartu Tanda Penduduk Elektronik (KTP-el).",
+      "estimasiDurasi": 0,
+      "isAktif": true,
+      "jadwal": [
+        {
+          "hari": "Senin",
+          "jamBuka": "08:00",
+          "jamTutup": "15:00"
+        },
+        {
+          "hari": "Rabu",
+          "jamBuka": "08:00",
+          "jamTutup": "15:00"
+        }
+      ],
+      "standarPelayanan": {
+        "biaya": "Gratis",
+        "tataCara": [
+          "Mendaftar melalui aplikasi MPP Digital.",
+          "Mengisi data pribadi pemohon.",
+          "Mengisi data tempat bekerja.",
+          "Aplikasi menarik data secara otomatis dari SISDMK dan SKP.",
+          "Admin layanan memverifikasi data pemohon.",
+          "Kepala DPMPTSP menandatangani dokumen secara elektronik.",
+          "Pemohon mencetak izin secara mandiri melalui aplikasi MPP Digital."
+        ],
+        "produkLayanan": "Perizinan praktik tenaga kesehatan",
+        "waktuPenyelesaian": "5 hari kerja",
+        "pengelolaanPengaduan": "Pengaduan dapat disampaikan melalui kanal DPMPTSP atau SP4N-LAPOR! dengan menyertakan identitas pemohon. Petugas mencatat pengaduan, tim menindaklanjuti, dan hasilnya disampaikan kepada pemohon."
+      },
+      "id": "19e1401ad004018085cda70a31e73f5fe48e9f0998b91e4751528be9b1fe0deb",
+      "layanan": "Penerbitan KTP Elektronik",
+      "jenisId": "0b5cc623b367798b78a8ce5f504fa4ab",
       "jenisLayanan": "Layanan Kependudukan",
-      "revision": 4,
-      "pengajuanId": "0cd42290485713fc272b04ca5a1a5da507235f75893c2cc9eb7bed3176796265",
-      "submittedAt": "2026-11-16T03:00:39.81727+07:00",
-      "statusVerifikasi": "pending"
+      "ipp": "Dinas Kependudukan dan Catatan Sipil",
+      "persyaratan": {
+        "permohonanBaru": [
+          "KTP",
+          "Nomor Surat Tanda Registrasi (STR)"
+        ],
+        "perpanjanganIzin": [
+          "KTP",
+          "Nomor Surat Tanda Registrasi (STR)",
+          "Status kecukupan Satuan Kredit Profesi (SKP)"
+        ]
+      }
     }
   ]
 }
+
+
+
+

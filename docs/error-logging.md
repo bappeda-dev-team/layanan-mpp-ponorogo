@@ -5,7 +5,7 @@ Middleware `internal/platform/httpserver/error_logger.go` dipasang sebelum recov
 ```text
 16-11-2026 POST /api/v1/admin/loket 409 Nomor loket sudah digunakan pada IPP ini
 16-11-2026 POST /api/v1/auth/login 401 Basic authentication required
-16-11-2026 POST /api/v1/jenis-layanan/verifikasi 403 Akses ditolak
+16-11-2026 PUT /api/v1/jenis-layanan/verifikasi 403 Akses ditolak
 ```
 
 Format: `dd-mm-yyyy METHOD API HTTP_ERROR_CODE MESSAGE`. Tanggal memakai Asia/Jakarta. `error_code` adalah status HTTP, bukan kode SQL. Message memakai pesan respons publik; detail error internal dan isi SQL tidak dicetak logger ini. Request berhasil tidak dicatat oleh middleware error ini.

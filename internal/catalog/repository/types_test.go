@@ -17,6 +17,9 @@ import (
 func TestTypeCRUDHTTP(t *testing.T) {
 	db := testsupport.Database(t)
 	testsupport.Apply(t, db)
+	if _, err := db.Exec("UPDATE instansi_perangkat_daerah SET kode_gerai='G01' WHERE kode_ipp='2.12.01'"); err != nil {
+		t.Fatal(err)
+	}
 	repo := Repository{DB: db}
 	now, _ := time.Parse(time.RFC3339, "2026-11-16T01:00:00Z")
 	svc := service.TypeService{Repo: repo, Now: func() time.Time { return now }}

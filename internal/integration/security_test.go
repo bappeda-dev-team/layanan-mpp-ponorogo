@@ -79,6 +79,10 @@ func setup(t *testing.T) *suite {
 	t.Helper()
 	db := testsupport.Database(t)
 	testsupport.Apply(t, db)
+	// SQL seeds contain only IPP; workforce tests need explicit gerai fixtures.
+	if _, err := db.Exec("UPDATE instansi_perangkat_daerah SET kode_gerai=CASE kode_ipp WHEN '2.12.01' THEN 'G01' WHEN '5.02.01' THEN 'G03' END WHERE kode_ipp IN ('2.12.01','5.02.01')"); err != nil {
+		t.Fatal(err)
+	}
 	s := &suite{t: t, db: db}
 	s.now, _ = time.Parse(time.RFC3339, "2026-11-16T00:59:59Z")
 	s.admin = testsupport.Actor(t, db, id.AdminIPP, "2.12.01")
@@ -230,22 +234,22 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	}
 	shift["id"] = shiftID
 
-	payload := fmt.Sprintf(`{"pegawai_id":%q,"loket_id":%q,"shift_id":%q,"tanggal":"2026-11-16"}`, operator.ID, loket["id"], shift["id"])
+	payload := fmt.Sprintf(`{"pegawai_id":%q,"loket_id":%q,"shift_id":%q,"hari":["Senin"]}`, operator.ID, loket["id"], shift["id"])
 	s.call("POST", "/api/v1/admin/penugasan", other, payload, 404)
 	assignment := record(s.call("POST", "/api/v1/admin/penugasan", admin, payload, 201))
-	if len(assignment) != 8 || assignment["nama"] != "Operator Dummy" || assignment["hari"] != "Senin" || assignment["shift"] != "Pagi" || assignment["mulai"] != "2026-11-16T08:00:00+07:00" {
+	if len(assignment) != 6 || assignment["nama"] != "Operator Dummy" || fmt.Sprint(assignment["hari"]) != "[Senin]" || assignment["shift"] != "Pagi" {
 		t.Fatal("unexpected assignment response", assignment)
 	}
-	var assignmentID string
-	if err := s.db.Get(&assignmentID, "SELECT id FROM penugasan_operator WHERE pegawai_id=$1", operator.ID); err != nil {
-		t.Fatal(err)
-	}
-	assignment["id"] = assignmentID
 
 	s.call("POST", "/api/v1/admin/penugasan", admin, payload, 409)
 	s.call("POST", "/api/v1/auth/login", "", string(b), 403)
 	s.now = s.now.Add(time.Second)
 	token := s.login(operator)
+	var occurrenceID string
+	if err := s.db.Get(&occurrenceID, "SELECT id FROM penugasan_operator WHERE pegawai_id=$1", operator.ID); err != nil {
+		t.Fatal(err)
+	}
+	assignment["id"] = occurrenceID
 	ctx := record(s.call("GET", "/api/v1/operator/context", token, "", 200))
 	if ctx["loketId"] != loket["id"] || ctx["penugasanId"] != assignment["id"] {
 		t.Fatal("wrong assigned counter")
@@ -275,13 +279,14 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	}
 	s.call("GET", "/api/v1/admin/absensi?tanggal=2026-11-16", admin, "", 200)
 	// A forgotten logout stays null; expiry does not fabricate departure.
-	if _, err := s.db.Exec("UPDATE penugasan_operator SET mulai_at=$2,selesai_at=$3 WHERE id=$1", assignment["id"], s.now.Add(-time.Minute), s.now.Add(time.Hour)); err != nil {
+	s.now, _ = time.Parse(time.RFC3339, "2026-11-23T08:00:00+07:00")
+	forgot := s.login(operator)
+	if err := s.db.Get(&occurrenceID, "SELECT id FROM penugasan_operator WHERE pegawai_id=$1 AND tanggal='2026-11-23'", operator.ID); err != nil {
 		t.Fatal(err)
 	}
-	forgot := s.login(operator)
 	s.now = s.now.Add(13 * time.Hour)
 	s.call("GET", "/api/v1/auth/me", forgot, "", 401)
-	if err := s.db.Get(&left, "SELECT jam_pulang FROM absensi WHERE penugasan_id=$1", assignment["id"]); err != nil || left != nil {
+	if err := s.db.Get(&left, "SELECT jam_pulang FROM absensi WHERE penugasan_id=$1", occurrenceID); err != nil || left != nil {
 		t.Fatal("expiry fabricated departure")
 	}
 }
@@ -334,27 +339,27 @@ func TestCatalogApprovalScopeAndInvalidation(t *testing.T) {
 	}
 	item := pending[0].(map[string]any)
 	loc, _ := time.LoadLocation("Asia/Jakarta")
-	if len(item) != 7 || item["kodeIpp"] != "2.12.01" || item["pengajuanId"] != submission || item["namaIpp"] == nil || item["jenisLayanan"] != "Paket Uji" || item["statusVerifikasi"] != "pending" || item["submittedAt"] != s.now.In(loc).Format(time.RFC3339Nano) {
+	if len(item) != 8 || item["kuotaHarian"] != float64(10) || item["kodeIpp"] != "2.12.01" || item["jenisLayananId"] != key || item["namaIpp"] == nil || item["jenisLayanan"] != "Paket Uji" || item["statusVerifikasi"] != "pending" || item["submittedAt"] != s.now.In(loc).Format(time.RFC3339Nano) {
 		t.Fatal("unexpected verification summary", item)
 	}
 
 	s.call("POST", "/api/v1/admin/pengajuan/"+submission+"/approve", admin, `{}`, 403)
 	s.call("POST", "/api/v1/admin/pengajuan/"+submission+"/reject", super, `{}`, 400)
 	verifyBody := fmt.Sprintf(`{"id":%q,"status_verifikasi":"rejected"}`, key)
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", super, verifyBody, 400)
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", super, `{"id":"","status_verifikasi":"approved"}`, 400)
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", super, fmt.Sprintf(`{"id":%q,"status_verifikasi":"aktif"}`, key), 400)
-	rejected := record(s.call("POST", "/api/v1/jenis-layanan/verifikasi", super, fmt.Sprintf(`{"id":%q,"status_verifikasi":"rejected","catatan":"Perbaiki uraian"}`, key), 200))
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", super, verifyBody, 400)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", super, `{"id":"","status_verifikasi":"approved"}`, 400)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", super, fmt.Sprintf(`{"id":%q,"status_verifikasi":"aktif"}`, key), 400)
+	rejected := record(s.call("PUT", "/api/v1/jenis-layanan/verifikasi", super, fmt.Sprintf(`{"id":%q,"status_verifikasi":"rejected","catatan":"Perbaiki uraian"}`, key), 200))
 	if rejected["id"] != key || rejected["statusVerifikasi"] != "rejected" {
 		t.Fatal("verification response incorrect")
 	}
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", super, verifyBody, 400)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", super, verifyBody, 400)
 	s.call("POST", "/api/v1/jenis-layanan/"+key+"/submit", admin, `{}`, 409)
 	s.call("PUT", "/api/v1/jenis-layanan/"+key+"/jadwal", admin, schedule, 200)
 	submission = record(s.call("POST", "/api/v1/jenis-layanan/"+key+"/submit", admin, `{}`, 201))["id"].(string)
 	approvedBody := fmt.Sprintf(`{"id":%q,"status_verifikasi":"approved"}`, key)
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", super, approvedBody, 200)
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", super, approvedBody, 409)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", super, approvedBody, 200)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", super, approvedBody, 409)
 	if len(s.call("GET", "/api/v1/admin/pengajuan/verifikasi", super, "", 200)["data"].([]any)) != 0 {
 		t.Fatal("approved submission still pending")
 	}
@@ -425,7 +430,7 @@ func TestConcurrentAssignmentsAndLogin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := shiftEntity.AssignmentInput{PegawaiID: operator.ID, LoketID: loket.ID, ShiftID: shift.ID, Tanggal: "2026-11-16"}
+	request := shiftEntity.AssignmentInput{PegawaiID: operator.ID, LoketID: loket.ID, ShiftID: shift.ID, Hari: []string{"Senin"}}
 	var wg sync.WaitGroup
 	errs := make(chan error, 2)
 	for i := 0; i < 2; i++ {
@@ -549,7 +554,7 @@ func TestCatalogAuthorizationMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = work.Assign(ctx, shiftEntity.AssignmentInput{PegawaiID: operator.ID, LoketID: loket.ID, ShiftID: shift.ID, Tanggal: "2026-11-16"}); err != nil {
+	if _, err = work.Assign(ctx, shiftEntity.AssignmentInput{PegawaiID: operator.ID, LoketID: loket.ID, ShiftID: shift.ID, Hari: []string{"Senin"}}); err != nil {
 		t.Fatal(err)
 	}
 	opToken := s.login(operator)
@@ -564,9 +569,9 @@ func TestCatalogAuthorizationMatrix(t *testing.T) {
 		s.call("POST", path, admin, `{}`, 403)
 		s.call("POST", path, opToken, `{}`, 403)
 	}
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", "", `{}`, 401)
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", admin, `{}`, 403)
-	s.call("POST", "/api/v1/jenis-layanan/verifikasi", opToken, `{}`, 403)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", "", `{}`, 401)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", admin, `{}`, 403)
+	s.call("PUT", "/api/v1/jenis-layanan/verifikasi", opToken, `{}`, 403)
 	var rows int
 	if err = s.db.Get(&rows, "SELECT count(*) FROM pengajuan_katalog"); err != nil || rows != 0 {
 		t.Fatal("denied requests created submissions")
@@ -694,35 +699,35 @@ func TestAssignmentResponseOvernight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, _ := json.Marshal(shiftEntity.AssignmentInput{PegawaiID: op.ID, LoketID: loket.ID, ShiftID: shift.ID, Tanggal: "2026-11-15"})
+	body, _ := json.Marshal(shiftEntity.AssignmentInput{PegawaiID: op.ID, LoketID: loket.ID, ShiftID: shift.ID, Hari: []string{"Minggu"}})
 	data := record(s.call("POST", "/api/v1/admin/penugasan", adminToken, string(body), 201))
 	var ipp string
 	if err := s.db.Get(&ipp, "SELECT ipp FROM instansi_perangkat_daerah WHERE kode_ipp='2.12.01'"); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]any{"ipp": ipp, "nama": "Ilham Akbar Syahputra", "nomorLoket": "2", "shift": "malam", "hari": "Minggu", "tanggal": "2026-11-15", "mulai": "2026-11-15T20:00:00+07:00", "selesai": "2026-11-16T04:00:00+07:00"}
-	if len(data) != len(want) {
-		t.Fatal("extra or missing fields", data)
+	want := map[string]any{"ipp": ipp, "nama": "Ilham Akbar Syahputra", "nomorLoket": "2", "shift": "malam", "hari": []any{"Minggu"}}
+	if len(data) != 6 || data["id"] == nil {
+		t.Fatal("unexpected weekly assignment", data)
 	}
 	for k, v := range want {
-		if data[k] != v {
+		if fmt.Sprint(data[k]) != fmt.Sprint(v) {
 			t.Fatalf("%s: got %v want %v", k, data[k], v)
 		}
 	}
-
 	list := s.call("GET", "/api/v1/admin/penugasan?tanggal=2026-11-15", adminToken, "", 200)["data"].([]any)
 	if len(list) != 1 {
 		t.Fatal("assignment list missing", list)
 	}
 	row := list[0].(map[string]any)
-	if len(row) != 12 || row["id"] == nil || row["pegawaiId"] != op.ID || row["aktif"] != true || row["kodeIpp"] != "2.12.01" {
-		t.Fatal("unexpected assignment list", row)
+	if row["pegawaiId"] != op.ID || row["jamMulai"] != "20:00" || row["jamSelesai"] != "04:00" {
+		t.Fatal("unexpected weekly list", row)
 	}
 	for k, v := range want {
-		if row[k] != v {
+		if fmt.Sprint(row[k]) != fmt.Sprint(v) {
 			t.Fatalf("GET %s: got %v want %v", k, row[k], v)
 		}
 	}
+
 	empty := s.call("GET", "/api/v1/admin/penugasan?tanggal=2026-11-16", adminToken, "", 200)["data"].([]any)
 	if len(empty) != 0 {
 		t.Fatal("date filter ignored")
@@ -900,24 +905,23 @@ func TestUniqueJenisLayanan(t *testing.T) {
 
 func TestSchedulesAvailabilityHolidaysAndQuota(t *testing.T) {
 	s := setup(t)
+	s.now = s.now.Add(time.Second)
 	admin := s.login(s.admin)
 	super := s.login(s.super)
-	const list = "/api/v1/jadwal?kode_ipp=2.12.01"
+	const list = "/api/v1/ipp/2.12.01/jenis-layanan?tanggal=2026-11-16"
 	const check = "/api/v1/jadwal/available?kode_ipp=2.12.01&jenis_id=162407&tanggal=2026-11-16"
-	cal := record(s.call("GET", list, admin, "", 200))
-	if len(cal["jenisLayanan"].([]any)) != 0 {
-		t.Fatal("draft leaked to schedule API")
+	if kinds := s.call("GET", list, "", "", 200)["data"].([]any); len(kinds) != 0 {
+		t.Fatal("draft leaked to public list")
 	}
-	s.call("GET", "/api/v1/jadwal", "", "", 400)
-	s.call("GET", "/api/v1/jadwal?kode_ipp=missing", "", "", 404)
-	s.call("GET", "/api/v1/jadwal/available?kode_ipp=2.12.01&tanggal=2026-02-30", "", "", 400)
+	s.call("GET", "/api/v1/jadwal", "", "", 404)
+	s.call("GET", "/api/v1/jadwal/available?kode_ipp=2.12.01&tanggal=2026-11-16", "", "", 400)
+	s.call("GET", "/api/v1/jadwal/available?kode_ipp=2.12.01&jenis_id=162407&tanggal=2026-02-30", "", "", 400)
 	if _, err := s.db.Exec("UPDATE jenis_layanan SET status_verifikasi='approved',kuota=1 WHERE id='162407'; UPDATE jenis_layanan SET status_verifikasi='approved' WHERE id='536194'"); err != nil {
 		t.Fatal(err)
 	}
-	cal = record(s.call("GET", list, "", "", 200))
-	kinds := cal["jenisLayanan"].([]any)
-	if len(kinds) != 1 || len(kinds[0].(map[string]any)["layanan"].([]any)) != 2 {
-		t.Fatal("schedule not grouped by jenis", cal)
+	kinds := s.call("GET", list, "", "", 200)["data"].([]any)
+	if len(kinds) != 1 || kinds[0].(map[string]any)["sisaKuota"] != float64(1) {
+		t.Fatal("wrong initial quota", kinds)
 	}
 	available := func(url string, want bool) map[string]any {
 		data := record(s.call("GET", url, "", "", 200))
@@ -928,7 +932,7 @@ func TestSchedulesAvailabilityHolidaysAndQuota(t *testing.T) {
 	}
 	available(check, true)
 	available("/api/v1/jadwal/available?kode_ipp=2.12.01&jenis_id=162407&tanggal=2026-11-17", false)
-	available("/api/v1/jadwal/available?kode_ipp=2.12.01&tanggal=2026-11-15", false)
+	available("/api/v1/jadwal/available?kode_ipp=2.12.01&jenis_id=162407&tanggal=2026-11-15", false)
 	s.call("GET", "/api/v1/jadwal/available?kode_ipp=2.12.01&jenis_id=536194&tanggal=2026-11-16", "", "", 404)
 	// Only Super Admin can manage holidays.
 	s.call("POST", "/api/v1/admin/hari-libur", "", `{}`, 401)
@@ -940,10 +944,10 @@ func TestSchedulesAvailabilityHolidaysAndQuota(t *testing.T) {
 	s.call("POST", "/api/v1/admin/hari-libur", super, `{"tanggal":"2026-11-16","kode_ipp":"missing","keterangan":"Unknown"}`, 400)
 	local := record(s.call("POST", "/api/v1/admin/hari-libur", super, `{"tanggal":"2026-11-16","kode_ipp":"2.12.01","keterangan":"Libur IPP"}`, 201))["id"].(string)
 	available(check, false)
-	available("/api/v1/jadwal/available?kode_ipp=5.02.01&tanggal=2026-11-16", true)
+	available("/api/v1/jadwal/available?kode_ipp=5.02.01&jenis_id=536194&tanggal=2026-11-16", true)
 	s.call("POST", "/api/v1/admin/hari-libur", super, `{"tanggal":"2026-11-16","kode_ipp":"2.12.01","keterangan":"Duplikat"}`, 409)
 	holiday := record(s.call("POST", "/api/v1/admin/hari-libur", super, `{"tanggal":"2026-11-16","keterangan":"Libur Global"}`, 201))["id"].(string)
-	available("/api/v1/jadwal/available?kode_ipp=5.02.01&tanggal=2026-11-16", false)
+	available("/api/v1/jadwal/available?kode_ipp=5.02.01&jenis_id=536194&tanggal=2026-11-16", false)
 	listH := s.call("GET", "/api/v1/admin/hari-libur?kode_ipp=2.12.01&tanggal=2026-11-16", super, "", 200)["data"].([]any)
 	if len(listH) != 2 {
 		t.Fatal("global or local holiday missing")
@@ -957,9 +961,9 @@ func TestSchedulesAvailabilityHolidaysAndQuota(t *testing.T) {
 	s.call("DELETE", "/api/v1/admin/hari-libur/"+holiday, super, "", 200)
 	made := record(s.call("POST", "/api/v1/pendaftaran", "", booking, 201))
 	token := made["barcodeToken"].(string)
-	full := available(check, false)
-	detail := full["jenisLayanan"].([]any)[0].(map[string]any)
-	if detail["kuotaTerpakai"] != float64(1) || detail["sisaKuota"] != float64(0) || detail["alasan"] != "KUOTA_HABIS" {
+	available(check, false)
+	detail := s.call("GET", list, "", "", 200)["data"].([]any)[0].(map[string]any)
+	if detail["kuotaTerpakai"] != float64(1) || detail["sisaKuota"] != float64(0) {
 		t.Fatal("multi-service consumed incorrect quota", detail)
 	}
 	s.call("POST", "/api/v1/pendaftaran", "", booking, 409)
@@ -967,13 +971,13 @@ func TestSchedulesAvailabilityHolidaysAndQuota(t *testing.T) {
 	s.call("POST", "/api/v1/pendaftaran/batal", "", `{"barcode_token":"bad"}`, 400)
 	for i := 0; i < 2; i++ {
 		out := record(s.call("POST", "/api/v1/pendaftaran/batal", "", cancelBody, 200))
-		if out["status"] != "cancelled" {
+		if out["status"] != "canceled" {
 			t.Fatal("cancel status missing")
 		}
 	}
 	scan := record(s.call("POST", "/api/v1/barcode/scan", "", cancelBody, 200))
-	if scan["status"] != "cancelled" {
-		t.Fatal("cancelled snapshot changed by scan")
+	if scan["status"] != "canceled" {
+		t.Fatal("canceled snapshot changed by scan")
 	}
 	available(check, true)
 	// Last-slot race must allow exactly one successful registration.

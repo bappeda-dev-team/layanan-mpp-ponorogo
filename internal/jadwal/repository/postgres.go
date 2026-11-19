@@ -34,9 +34,6 @@ func readCalendar(ctx context.Context, db sqlx.QueryerContext, code string) (ent
 	err = json.Unmarshal(raw, &out.Jenis)
 	return out, err
 }
-func (r Repository) Calendar(ctx context.Context, code string) (entity.Kalender, error) {
-	return readCalendar(ctx, r.DB, code)
-}
 func readAvailability(ctx context.Context, db sqlx.QueryerContext, code, kind, date string, now time.Time) (entity.Ketersediaan, error) {
 	var out entity.Ketersediaan
 	cal, err := readCalendar(ctx, db, code)
@@ -66,22 +63,7 @@ func readAvailability(ctx context.Context, db sqlx.QueryerContext, code, kind, d
 	if err != nil {
 		return out, err
 	}
-	used := map[string]int{}
-	rows, err = db.QueryxContext(ctx, `SELECT pj.jenis_id,count(*) FROM pendaftaran_jenis pj JOIN pendaftaran p ON p.id=pj.pendaftaran_id JOIN jenis_layanan j ON j.id=pj.jenis_id WHERE pj.tanggal=$1::date AND j.kode_ipp=$2 AND p.status='booked' GROUP BY pj.jenis_id`, date, code)
-	if err != nil {
-		return out, err
-	}
-	for rows.Next() {
-		var id string
-		var n int
-		if err = rows.Scan(&id, &n); err != nil {
-			rows.Close()
-			return out, err
-		}
-		used[id] = n
-	}
-	err = rows.Err()
-	rows.Close()
+	used, err := UsedQuota(ctx, db, code, date)
 	if err != nil {
 		return out, err
 	}
@@ -122,4 +104,27 @@ func CheckRegistration(ctx context.Context, tx *sqlx.Tx, code, kind, date string
 		return apperror.Conflict("Tanggal tidak available: " + out.Jenis[0].Alasan)
 	}
 	return nil
+}
+
+func UsedQuota(ctx context.Context, db sqlx.QueryerContext, code, date string) (map[string]int, error) {
+	used := map[string]int{}
+	rows, err := db.QueryxContext(ctx, `SELECT pj.jenis_id,count(*) FROM pendaftaran_jenis pj JOIN pendaftaran p ON p.id=pj.pendaftaran_id JOIN jenis_layanan j ON j.id=pj.jenis_id WHERE pj.tanggal=$1::date AND j.kode_ipp=$2 AND p.status<>'canceled' GROUP BY pj.jenis_id`, date, code)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id string
+		var n int
+		if err = rows.Scan(&id, &n); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		used[id] = n
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	return used, nil
 }

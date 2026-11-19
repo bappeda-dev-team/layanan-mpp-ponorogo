@@ -1,0 +1,17 @@
+# Run with: docker compose -f compose.yaml -f compose.dev.yaml up --build
+services:
+  api:
+    image: mpp-be-consent:dev
+    build:
+      target: dev
+    working_dir: /src
+    command: ['air', '-c', '.air.toml']
+    stop_grace_period: 15s
+    volumes:
+      - .:/src
+      - dev_go_modules:/go/pkg/mod
+      - dev_go_build:/root/.cache/go-build
+
+volumes:
+  dev_go_modules:
+  dev_go_build:

@@ -41,9 +41,19 @@ func (s Service) Assign(ctx context.Context, v entity.AssignmentInput) (entity.A
 	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
 		return out, err
 	}
-	_, err := time.Parse("2006-01-02", v.Tanggal)
-	if err != nil || v.PegawaiID == "" || v.LoketID == "" || v.ShiftID == "" {
-		return out, apperror.BadRequest("Pegawai, loket, shift dan tanggal YYYY-MM-DD wajib valid")
+	if v.PegawaiID == "" || v.LoketID == "" || v.ShiftID == "" || len(v.Hari) == 0 || len(v.Hari) > 7 {
+		return out, apperror.BadRequest("Pegawai, loket, shift dan hari wajib diisi")
+	}
+	seen := map[string]bool{}
+	for _, day := range v.Hari {
+		valid := false
+		for _, name := range entity.Days {
+			valid = valid || day == name
+		}
+		if !valid || seen[day] {
+			return out, apperror.BadRequest("Hari harus Senin sampai Minggu dan tidak boleh duplikat")
+		}
+		seen[day] = true
 	}
 	key, err := opaque.Generate()
 	if err != nil {

@@ -20,6 +20,10 @@ func (stub) Save(context.Context, entity.Stored) error         { return nil }
 func (stub) Find(context.Context, string) (entity.Registration, error) {
 	return entity.Registration{}, service.ErrNotFound
 }
+func (stub) FindByManualCode(context.Context, string, string) (entity.Registration, error) {
+	return entity.Registration{}, nil
+}
+
 func TestHTTPContract(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -95,7 +99,23 @@ func TestServicesByTypeAliases(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil || w.Code != 200 || len(out.Data) != 1 {
 			t.Fatalf("%s: %s %v", path, w.Body.String(), err)
 		}
-		if out.Data[0]["jenisId"] != "jenis" || out.Message != "Success get 1 Layanan" {
+		if out.Message != "Success get 1 Layanan" {
+			t.Fatal(w.Body.String())
+		}
+		if strings.HasPrefix(path, "/api/v1/jenis-layanan/") {
+			fields := []string{"kodeIpp", "ipp", "singkatan", "logoImg", "kodeGerai", "statusJenis", "layanan", "deskripsi", "estimasiDurasi", "isAktif", "persyaratan", "jadwal", "standarPelayanan"}
+			if len(out.Data[0]) != len(fields) {
+				t.Fatal(w.Body.String())
+			}
+			remainder := w.Body.String()
+			for _, field := range fields {
+				_, rest, found := strings.Cut(remainder, `"`+field+`":`)
+				if !found {
+					t.Fatalf("missing or out-of-order field %q: %s", field, w.Body.String())
+				}
+				remainder = rest
+			}
+		} else if out.Data[0]["jenisId"] != "jenis" {
 			t.Fatal(w.Body.String())
 		}
 	}

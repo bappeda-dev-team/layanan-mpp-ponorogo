@@ -52,9 +52,11 @@ func Evaluate(j Jenis, date, now time.Time, libur bool, used int) KetersediaanJe
 	loc, _ := time.LoadLocation("Asia/Jakarta")
 	date = date.In(loc)
 	now = now.In(loc)
+	visitDay, today := date.Format("2006-01-02"), now.Format("2006-01-02")
+	clock := now.Format("15:04")
 	out := KetersediaanJenis{Jenis: j, Terpakai: used, Sisa: max(0, j.Kuota-used)}
 	switch {
-	case date.Format("2006-01-02") < now.Format("2006-01-02"):
+	case visitDay < today:
 		out.Alasan = "TANGGAL_SUDAH_LEWAT"
 	case libur:
 		out.Alasan = "HARI_LIBUR"
@@ -65,9 +67,15 @@ func Evaluate(j Jenis, date, now time.Time, libur bool, used int) KetersediaanJe
 			if s.Hari != Hari(date) {
 				continue
 			}
-			if date.Format("2006-01-02") == now.Format("2006-01-02") && now.Format("15:04") >= s.JamTutup {
-				out.Alasan = "JAM_LAYANAN_SUDAH_TUTUP"
-				return out
+			if visitDay == today {
+				switch {
+				case clock < s.JamBuka:
+					out.Alasan = "JAM_LAYANAN_BELUM_BUKA"
+					return out
+				case clock >= s.JamTutup:
+					out.Alasan = "JAM_LAYANAN_SUDAH_TUTUP"
+					return out
+				}
 			}
 			if out.Sisa == 0 {
 				out.Alasan = "KUOTA_HABIS"

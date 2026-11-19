@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"mpp-be-consent/internal/registration/entity"
 	"testing"
 	"time"
@@ -19,6 +20,10 @@ func (m *memory) Save(_ context.Context, s entity.Stored) error {
 func (m *memory) Find(context.Context, string) (entity.Registration, error) {
 	return entity.Registration{}, ErrNotFound
 }
+func (*memory) FindByManualCode(context.Context, string, string) (entity.Registration, error) {
+	return entity.Registration{}, nil
+}
+
 func TestCreateValidationAndSnapshot(t *testing.T) {
 	m := &memory{}
 	s := Service{Repo: m, Now: func() time.Time { return time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC) }}
@@ -43,4 +48,38 @@ func TestCreateValidationAndSnapshot(t *testing.T) {
 
 func (m *memory) Cancel(context.Context, string) (entity.Registration, error) {
 	return entity.Registration{}, ErrNotFound
+}
+
+func TestCreateWithCompleteApplicant(t *testing.T) {
+	m := &memory{}
+	s := Service{Repo: m, Now: func() time.Time { return time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC) }}
+	applicant := entity.Applicant{
+		Nama: "Pemohon Dummy", Alamat: "Alamat dummy", Email: "pemohon@example.com",
+		NIK: "0000000000000001", JenisKelamin: "L", TempatLahir: "Madiun",
+		TanggalLahir: "1998-04-07", NomorTelepon: "081234567890",
+	}
+	request := entity.Request{Pemohon: applicant, Tanggal: "2026-11-14", Layanan: []string{"ktp", "kk"}}
+	out, err := s.Create(context.Background(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored entity.Registration
+	if err := json.Unmarshal(m.saved[0].Snapshot, &stored); err != nil {
+		t.Fatal(err)
+	}
+	if !validManualCode(out.ManualCode) || out.ManualCode != stored.ManualCode {
+		t.Fatal("manual code must be valid and preserved in the snapshot")
+	}
+	if out.Status != "booked" || stored.Status != "booked" {
+		t.Fatal("new registration must be booked")
+	}
+	if out.Pemohon != applicant || stored.Pemohon != applicant {
+		t.Fatal("complete applicant was not preserved")
+	}
+	for _, nik := range []string{"", "123", "000000000000000a"} {
+		request.Pemohon.NIK = nik
+		if _, err := s.Create(context.Background(), request); err != ErrInvalid {
+			t.Fatalf("expected validation error for NIK %q, got %v", nik, err)
+		}
+	}
 }

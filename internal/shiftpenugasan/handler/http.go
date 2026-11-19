@@ -8,7 +8,6 @@ import (
 	"mpp-be-consent/internal/shiftpenugasan/service"
 	"mpp-be-consent/pkg/apiresponse"
 	"mpp-be-consent/pkg/httpinput"
-	"time"
 )
 
 type Handler struct{ Service service.Service }
@@ -58,16 +57,13 @@ func (h Handler) Register(r *gin.Engine) {
 			apiresponse.Fail(c, err)
 			return
 		}
-		days := [...]string{"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"}
 		apiresponse.Write(c, 201, "Success create Penugasan", struct {
-			NamaIPP    string    `json:"ipp"`
-			NamaID     string    `json:"nama"`
-			NomorLoket string    `json:"nomorLoket"`
-			Shift      string    `json:"shift"`
-			Hari       string    `json:"hari"`
-			Tanggal    string    `json:"tanggal"`
-			Mulai      time.Time `json:"mulai"`
-			Selesai    time.Time `json:"selesai"`
-		}{out.NamaIPP, out.NamaPegawai, out.NomorLoket, out.NamaShift, days[out.Mulai.Weekday()], out.Tanggal, out.Mulai, out.Selesai})
+			ID         string   `json:"id"`
+			NamaIPP    string   `json:"ipp"`
+			Nama       string   `json:"nama"`
+			NomorLoket string   `json:"nomorLoket"`
+			Shift      string   `json:"shift"`
+			Hari       []string `json:"hari"`
+		}{out.ID, out.NamaIPP, out.NamaPegawai, out.NomorLoket, out.NamaShift, out.Hari})
 	})
 }

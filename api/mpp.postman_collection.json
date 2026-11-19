@@ -340,14 +340,14 @@
         "url": "{{base_url}}/api/v1/pendaftaran",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\",\n    \"telepon\": \"080000000000\",\n    \"alamat\": \"Alamat dummy\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"mpp-digital-baru\",\n    \"mpp-digital-perpanjangan\"\n  ]\n}",
+          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"alamat\": \"Alamat dummy\",\n    \"email\": \"pemohon@example.com\",\n    \"nik\": \"0000000000000001\",\n    \"jenis_kelamin\": \"L\",\n    \"tempat_lahir\": \"Madiun\",\n    \"tanggal_lahir\": \"1998-04-07\",\n    \"nomor_telepon\": \"081234567890\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"mpp-digital-baru\",\n    \"mpp-digital-perpanjangan\"\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
         },
-        "description": "Membuat pendaftaran dummy multi-IPP. Tanggal otomatis hari ini Asia/Jakarta jika kosong; bisa diubah di collection variables. Token dan ID disimpan otomatis."
+        "description": "Membuat pendaftaran multi-IPP. Tanggal otomatis hari ini Asia/Jakarta jika kosong; bisa diubah di collection variables. Token dan ID disimpan otomatis."
       },
       "event": [
         {

@@ -1,4 +1,4 @@
-.PHONY: db migrate seed migrate-down reset run test
+.PHONY: db migrate seed migrate-down reset run test test-docker dev dev-docker
 export DB_RESET_CONFIRM = $(CONFIRM)
 db:
 	go run ./cmd/db check
@@ -16,3 +16,14 @@ test:
 	go vet ./...
 	go test ./...
 	go test -race ./...
+
+# Run the same checks used before building the container binaries.
+test-docker:
+	docker build --target test --progress=plain .
+
+# Air is version-pinned and downloaded on first use.
+dev:
+	go run github.com/air-verse/air@v1.63.0 -c .air.toml
+
+dev-docker:
+	docker compose -f compose.yaml -f compose.dev.yaml up --build

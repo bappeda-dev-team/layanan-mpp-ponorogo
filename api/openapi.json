@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "MPP Dummy API",
+    "title": "MPP API",
     "version": "0.2.0",
     "description": "Development API MPP. Login memakai Basic Auth aplikasi sebelum email/password akun. API staff memakai Bearer session dan role/scope IPP. Swagger dilindungi Basic Auth yang sama."
   },
@@ -93,7 +93,73 @@
       }
     },
     "/api/v1/ipp": {
+      "post": {
+        "description": "Respons IPP menyertakan singkatan.",
+        "summary": "Tambah master IPP — Super Admin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kode_ipp",
+                  "ipp"
+                ],
+                "properties": {
+                  "kode_ipp": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "ipp": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "kode_gerai": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100
+                  },
+                  "singkatan": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100
+                  },
+                  "logo_img": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "IPP dibuat"
+          },
+          "400": {
+            "description": "Payload tidak valid"
+          },
+          "401": {
+            "description": "Belum login"
+          },
+          "403": {
+            "description": "Hanya Super Admin"
+          },
+          "409": {
+            "description": "Kode IPP atau kode gerai sudah digunakan"
+          }
+        }
+      },
       "get": {
+        "description": "Daftar IPP publik. Setiap IPP menyertakan singkatan, atau null bila belum diisi.",
         "summary": "GET /api/v1/ipp",
         "responses": {
           "200": {
@@ -568,7 +634,7 @@
           }
         },
         "tags": [
-          "09 Registration Demo"
+          "09 Registration"
         ],
         "description": " Pendaftaran kini mengecek ulang approval, revisi katalog, layanan aktif, hari jadwal, hari libur dan sisa kuota di transaksi. Tidak tersedia menghasilkan 409 tanpa mengambil kuota. Kuota satu slot per jenis unik/tanggal. Tidak membuat antrean/check-in. Token masyarakat opsional: jika valid, user_id diambil dari sesi untuk riwayat. Tanpa token menjadi guest. Body user_id ditolak. Akun tidak menyimpan NIK; NIK pemohon tetap diisi pada pendaftaran. User dan guest berbagi kuota yang sama."
       }
@@ -639,7 +705,7 @@
           }
         },
         "tags": [
-          "09 Registration Demo"
+          "09 Registration"
         ]
       }
     },
@@ -648,7 +714,7 @@
         "summary": "POST /api/v1/barcode/scan",
         "responses": {
           "200": {
-            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "description": "Detail pendaftaran",
             "content": {
               "application/json": {
                 "schema": {
@@ -698,6 +764,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Pencarian kode manual memerlukan login petugas"
+          },
+          "403": {
+            "description": "Akun tidak memiliki izin mencari kode manual"
           }
         },
         "requestBody": {
@@ -706,21 +778,43 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "barcode_token"
-                ],
                 "properties": {
                   "barcode_token": {
                     "type": "string",
                     "pattern": "^[0-9a-f]{48}$"
+                  },
+                  "manual_code": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{8}$",
+                    "example": "K7M4XZ2P",
+                    "description": "Kode 8 karakter, berisi huruf dan angka. Huruf kecil akan diubah ke huruf kapital."
                   }
-                }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "barcode_token"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "manual_code"
+                    ]
+                  }
+                ]
               }
             }
           }
         },
         "tags": [
-          "09 Registration Demo"
+          "09 Registration"
+        ],
+        "description": "Gunakan barcode_token untuk scan QR atau barcode. Untuk manual_code, login sebagai petugas. Admin IPP dan operator hanya dapat mencari pendaftaran yang mencakup IPP mereka.",
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
         ]
       }
     },
@@ -1193,7 +1287,7 @@
     },
     "/api/v1/ipp/{kodeIpp}/jenis-layanan": {
       "get": {
-        "summary": "Semua jenis berdasarkan kode IPP, tanpa children kecuali jadwal",
+        "summary": "Daftar jenis layanan dan kuota per tanggal berdasarkan IPP",
         "parameters": [
           {
             "name": "kodeIpp",
@@ -1201,6 +1295,16 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "tanggal",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal kunjungan. Default hari ini (Asia/Jakarta).",
+            "schema": {
+              "type": "string",
+              "format": "date"
             }
           }
         ],
@@ -1210,7 +1314,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TypeListResponse"
+                  "$ref": "#/components/schemas/TypeQuotaListResponse"
                 }
               }
             }
@@ -1283,11 +1387,100 @@
         ],
         "responses": {
           "200": {
-            "description": "Berhasil; image/png untuk gambar, JSON envelope untuk lainnya",
+            "description": "Daftar layanan pada jenis yang dipilih",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "kodeIpp",
+                              "ipp",
+                              "singkatan",
+                              "logoImg",
+                              "kodeGerai",
+                              "statusJenis",
+                              "layanan",
+                              "deskripsi",
+                              "estimasiDurasi",
+                              "isAktif",
+                              "persyaratan",
+                              "jadwal",
+                              "standarPelayanan"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "kodeIpp": {
+                                "type": "string"
+                              },
+                              "ipp": {
+                                "type": "string"
+                              },
+                              "singkatan": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "logoImg": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "kodeGerai": {
+                                "type": "string"
+                              },
+                              "statusJenis": {
+                                "type": "string"
+                              },
+                              "layanan": {
+                                "type": "string"
+                              },
+                              "deskripsi": {
+                                "type": "string"
+                              },
+                              "estimasiDurasi": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "isAktif": {
+                                "type": "boolean"
+                              },
+                              "persyaratan": {
+                                "type": "object"
+                              },
+                              "jadwal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "hari": {
+                                      "type": "string"
+                                    },
+                                    "jamBuka": {
+                                      "type": "string"
+                                    },
+                                    "jamTutup": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              },
+                              "standarPelayanan": {
+                                "type": "object"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -2388,7 +2581,7 @@
     "/api/v1/admin/penugasan": {
       "post": {
         "summary": "Tambah penugasan untuk IPP sendiri",
-        "description": "Admin IPP membuat penugasan operator di IPP sendiri. Respons berisi ipp, nama, nomorLoket, shift, hari, tanggal, mulai, selesai; tanpa ID. Hari berasal dari tanggal mulai dalam Asia/Jakarta. Shift lintas tengah malam selesai pada hari berikutnya. Body request tidak berubah.",
+        "description": "Penugasan mingguan berulang pada hari yang dipilih. Kirim hari berupa array nama hari Indonesia, tanpa tanggal. Semua referensi harus aktif dan milik IPP sendiri. Jadwal bentrok pegawai/loket ditolak 409 secara atomik, termasuk lintas Minggu ke Senin. Login operator hanya selama shift pada hari penugasan, zona Asia/Jakarta; shift malam berlanjut ke hari berikutnya.",
         "responses": {
           "201": {
             "description": "Berhasil",
@@ -2410,9 +2603,7 @@
                             "nomorLoket",
                             "shift",
                             "hari",
-                            "tanggal",
-                            "mulai",
-                            "selesai"
+                            "id"
                           ],
                           "properties": {
                             "ipp": {
@@ -2428,19 +2619,25 @@
                               "type": "string"
                             },
                             "hari": {
+                              "type": "array",
+                              "minItems": 1,
+                              "maxItems": 7,
+                              "uniqueItems": true,
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "Senin",
+                                  "Selasa",
+                                  "Rabu",
+                                  "Kamis",
+                                  "Jumat",
+                                  "Sabtu",
+                                  "Minggu"
+                                ]
+                              }
+                            },
+                            "id": {
                               "type": "string"
-                            },
-                            "tanggal": {
-                              "type": "string",
-                              "format": "date"
-                            },
-                            "mulai": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "selesai": {
-                              "type": "string",
-                              "format": "date-time"
                             }
                           },
                           "additionalProperties": false
@@ -2560,7 +2757,7 @@
       },
       "get": {
         "summary": "List penugasan IPP sendiri",
-        "description": "Daftar penugasan pada IPP sendiri. Respons memuat nama IPP, pegawai, shift, hari Indonesia, serta mulai/selesai dalam Asia/Jakarta (+07:00). Filter tanggal opsional tetap tersedia.",
+        "description": "Daftar aturan penugasan mingguan. Hari berupa array; jamMulai/jamSelesai memakai HH:MM Asia/Jakarta. Filter tanggal opsional memilih aturan berdasarkan hari dari tanggal tersebut, bukan tanggal berakhirnya shift.",
         "responses": {
           "200": {
             "description": "Berhasil",
@@ -2587,10 +2784,11 @@
                               "ipp",
                               "shift",
                               "hari",
-                              "tanggal",
                               "nomorLoket",
-                              "mulai",
-                              "selesai"
+                              "loketId",
+                              "shiftId",
+                              "jamMulai",
+                              "jamSelesai"
                             ],
                             "properties": {
                               "id": {
@@ -2615,22 +2813,37 @@
                                 "type": "string"
                               },
                               "hari": {
-                                "type": "string"
-                              },
-                              "tanggal": {
-                                "type": "string",
-                                "format": "date"
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 7,
+                                "uniqueItems": true,
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Senin",
+                                    "Selasa",
+                                    "Rabu",
+                                    "Kamis",
+                                    "Jumat",
+                                    "Sabtu",
+                                    "Minggu"
+                                  ]
+                                }
                               },
                               "nomorLoket": {
                                 "type": "string"
                               },
-                              "mulai": {
-                                "type": "string",
-                                "format": "date-time"
+                              "loketId": {
+                                "type": "string"
                               },
-                              "selesai": {
-                                "type": "string",
-                                "format": "date-time"
+                              "shiftId": {
+                                "type": "string"
+                              },
+                              "jamMulai": {
+                                "type": "string"
+                              },
+                              "jamSelesai": {
+                                "type": "string"
                               }
                             },
                             "additionalProperties": false
@@ -3602,7 +3815,7 @@
       }
     },
     "/api/v1/jenis-layanan/verifikasi": {
-      "post": {
+      "put": {
         "tags": [
           "Pengajuan dan Persetujuan"
         ],
@@ -3715,63 +3928,13 @@
         }
       }
     },
-    "/api/v1/jadwal": {
-      "get": {
-        "tags": [
-          "Jadwal & Availability"
-        ],
-        "summary": "Seluruh jadwal dan layanan publik per IPP",
-        "description": "Query kode_ipp wajib. Hanya jenis approved yang belum dihapus dan memiliki layanan aktif. Jadwal adalah pola mingguan, bukan bukti ketersediaan tanggal tertentu.",
-        "security": [],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "kode_ipp",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Berhasil",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/ScheduleCalendar"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Input tidak valid"
-          },
-          "404": {
-            "description": "Data tidak ditemukan"
-          }
-        }
-      }
-    },
     "/api/v1/jadwal/available": {
       "get": {
         "tags": [
           "Jadwal & Availability"
         ],
-        "summary": "Cek tanggal, kuota tersisa dan hari libur",
-        "description": "Waktu Asia/Jakarta. Tanggal lewat, hari tanpa jadwal, jam tutup hari ini, hari libur global/IPP, kuota 0/habis, atau layanan tidak aktif tidak available. Kuota dihitung dari pendaftaran booked per jenis/tanggal; cancelled tidak dihitung. Satu pendaftaran mengonsumsi satu slot per jenis unik, walaupun memilih beberapa layanan pada jenis yang sama. Hasil merupakan snapshot informasi, tidak menahan kuota; POST pendaftaran mengecek ulang atomik. available tingkat IPP true jika minimal satu jenis available.",
+        "summary": "Cek ketersediaan satu jenis layanan pada tanggal kunjungan",
+        "description": "Memeriksa jadwal, hari libur, layanan aktif, dan sisa kuota dalam zona waktu Asia/Jakarta. POST pendaftaran mengecek ulang secara transaksional.",
         "security": [],
         "parameters": [
           {
@@ -3794,7 +3957,7 @@
           {
             "in": "query",
             "name": "jenis_id",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -3814,7 +3977,33 @@
                       "type": "object",
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/DateAvailability"
+                          "type": "object",
+                          "required": [
+                            "ipp",
+                            "hari",
+                            "tanggal",
+                            "available",
+                            "jenisLayanan"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "ipp": {
+                              "type": "string"
+                            },
+                            "hari": {
+                              "type": "string"
+                            },
+                            "tanggal": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "jenisLayanan": {
+                              "type": "string"
+                            }
+                          }
                         }
                       }
                     }
@@ -4094,7 +4283,7 @@
           "Pendaftaran"
         ],
         "summary": "Batalkan pendaftaran dan kembalikan kuota",
-        "description": "Kepemilikan token barcode diperlukan. Idempotent: pembatalan berulang tidak mengembalikan kuota dua kali. Scan tetap hanya membaca data termasuk status cancelled.",
+        "description": "Kepemilikan token barcode diperlukan. Idempotent: pembatalan berulang tidak mengembalikan kuota dua kali. Scan tetap hanya membaca data termasuk status canceled.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -4141,7 +4330,7 @@
           "Verifikasi Jenis Layanan"
         ],
         "summary": "List paket pending untuk verifikasi — Super Admin",
-        "description": "Khusus Super Admin. Ringkasan pengajuan pending revisi terbaru: kodeIpp, namaIpp, jenisLayanan dari snapshot submit, revision, pengajuanId, submittedAt WIB, statusVerifikasi. Tanpa children dan ID jenis.",
+        "description": "Khusus Super Admin. Ringkasan pengajuan pending revisi terbaru: kodeIpp, namaIpp, jenisLayanan dari snapshot submit, kuotaHarian, revision, jenisLayananId, submittedAt WIB, dan statusVerifikasi. Gunakan jenisLayananId sebagai id pada PUT verifikasi.",
         "security": [
           {
             "BearerAuth": []
@@ -4649,26 +4838,53 @@
             "type": "object",
             "required": [
               "nama",
-              "nik"
+              "alamat",
+              "email",
+              "nik",
+              "jenis_kelamin",
+              "tempat_lahir",
+              "tanggal_lahir",
+              "nomor_telepon"
             ],
             "properties": {
               "nama": {
                 "type": "string",
                 "maxLength": 150
               },
+              "alamat": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "maxLength": 254
+              },
               "nik": {
                 "type": "string",
                 "pattern": "^[0-9]{16}$"
               },
-              "telepon": {
+              "jenis_kelamin": {
                 "type": "string",
-                "maxLength": 30
+                "enum": [
+                  "L",
+                  "P"
+                ]
               },
-              "alamat": {
+              "tempat_lahir": {
                 "type": "string",
-                "maxLength": 1000
+                "maxLength": 150
+              },
+              "tanggal_lahir": {
+                "type": "string",
+                "format": "date"
+              },
+              "nomor_telepon": {
+                "type": "string",
+                "pattern": "^\\+?[0-9]{8,15}$"
               }
-            }
+            },
+            "additionalProperties": false
           },
           "tanggal_kunjungan": {
             "type": "string",
@@ -4687,9 +4903,13 @@
         "example": {
           "pemohon": {
             "nama": "Pemohon Dummy",
+            "alamat": "Alamat dummy",
+            "email": "pemohon@example.com",
             "nik": "0000000000000001",
-            "telepon": "080000000000",
-            "alamat": "Alamat dummy"
+            "jenis_kelamin": "L",
+            "tempat_lahir": "Madiun",
+            "tanggal_lahir": "1998-04-07",
+            "nomor_telepon": "081234567890"
           },
           "tanggal_kunjungan": "2099-01-02",
           "layanan_ids": [
@@ -4798,16 +5018,12 @@
             "type": "object",
             "required": [
               "nama",
-              "nik"
+              "alamat"
             ],
             "properties": {
               "nama": {
                 "type": "string",
                 "maxLength": 150
-              },
-              "nik": {
-                "type": "string",
-                "pattern": "^[0-9]{16}$"
               },
               "telepon": {
                 "type": "string",
@@ -4816,6 +5032,34 @@
               "alamat": {
                 "type": "string",
                 "maxLength": 1000
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "maxLength": 254
+              },
+              "nik": {
+                "type": "string",
+                "pattern": "^[0-9]{16}$"
+              },
+              "jenis_kelamin": {
+                "type": "string",
+                "enum": [
+                  "L",
+                  "P"
+                ]
+              },
+              "tempat_lahir": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "tanggal_lahir": {
+                "type": "string",
+                "format": "date"
+              },
+              "nomor_telepon": {
+                "type": "string",
+                "pattern": "^\\+?[0-9]{8,15}$"
               }
             }
           },
@@ -4832,13 +5076,13 @@
           "status": {
             "type": "string",
             "enum": [
-              "booked_demo"
-            ]
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "development_dummy"
+              "booked",
+              "check_in",
+              "called",
+              "serving",
+              "completed",
+              "canceled",
+              "awaiting"
             ]
           },
           "nomorAntrean": {
@@ -4848,6 +5092,11 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "manualCode": {
+            "type": "string",
+            "pattern": "^[A-HJ-NP-Z2-9]{8}$",
+            "example": "K7M4XZ2P"
           }
         }
       },
@@ -5403,16 +5652,30 @@
           "shift_id": {
             "type": "string"
           },
-          "tanggal": {
-            "type": "string",
-            "format": "date"
+          "hari": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Senin",
+                "Selasa",
+                "Rabu",
+                "Kamis",
+                "Jumat",
+                "Sabtu",
+                "Minggu"
+              ]
+            }
           }
         },
         "required": [
           "pegawai_id",
           "loket_id",
           "shift_id",
-          "tanggal"
+          "hari"
         ]
       },
       "ReviewInput": {
@@ -5719,23 +5982,6 @@
           }
         }
       },
-      "ScheduleCalendar": {
-        "type": "object",
-        "properties": {
-          "kodeIpp": {
-            "type": "string"
-          },
-          "ipp": {
-            "type": "string"
-          },
-          "jenisLayanan": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScheduleJenis"
-            }
-          }
-        }
-      },
       "AvailabilityJenis": {
         "allOf": [
           {
@@ -5761,6 +6007,7 @@
                   "TANGGAL_SUDAH_LEWAT",
                   "HARI_LIBUR",
                   "LAYANAN_TIDAK_TERSEDIA",
+                  "JAM_LAYANAN_BELUM_BUKA",
                   "JAM_LAYANAN_SUDAH_TUTUP",
                   "KUOTA_HABIS",
                   "TIDAK_ADA_JADWAL"
@@ -5769,48 +6016,6 @@
             }
           }
         ]
-      },
-      "DateAvailability": {
-        "type": "object",
-        "properties": {
-          "kodeIpp": {
-            "type": "string"
-          },
-          "ipp": {
-            "type": "string"
-          },
-          "tanggal": {
-            "type": "string",
-            "format": "date"
-          },
-          "hari": {
-            "type": "string"
-          },
-          "available": {
-            "type": "boolean"
-          },
-          "hariLibur": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "kodeIpp": {
-                  "type": "string",
-                  "nullable": true
-                },
-                "keterangan": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "jenisLayanan": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AvailabilityJenis"
-            }
-          }
-        }
       },
       "CancelRegistrationInput": {
         "type": "object",
@@ -5865,8 +6070,9 @@
           "kodeIpp",
           "namaIpp",
           "jenisLayanan",
+          "kuotaHarian",
           "revision",
-          "pengajuanId",
+          "jenisLayananId",
           "submittedAt",
           "statusVerifikasi"
         ],
@@ -5880,11 +6086,16 @@
           "jenisLayanan": {
             "type": "string"
           },
+          "kuotaHarian": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Kapasitas harian jenis layanan pada revisi yang diajukan."
+          },
           "revision": {
             "type": "integer",
             "format": "int64"
           },
-          "pengajuanId": {
+          "jenisLayananId": {
             "type": "string"
           },
           "submittedAt": {
@@ -5936,6 +6147,12 @@
           "captcha_answer"
         ],
         "properties": {
+          "nik": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?:\\s*|\\s*[0-9]{16}\\s*)$",
+            "description": "NIK opsional. Jika diisi, wajib tepat 16 digit angka setelah spasi tepi dihapus. Disimpan terenkripsi."
+          },
           "nama": {
             "type": "string",
             "maxLength": 150
@@ -5986,6 +6203,12 @@
       "UserProfile": {
         "type": "object",
         "properties": {
+          "nik": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 50,
+            "description": "NIK pemilik akun. Null jika belum diisi."
+          },
           "userId": {
             "type": "string"
           },
@@ -6011,6 +6234,54 @@
             "type": "string",
             "nullable": true,
             "description": "Dari input terverifikasi pada register/login; null saat GET profil karena database hanya menyimpan hash."
+          }
+        }
+      },
+      "TypeQuotaListResponse": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "success",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "example": "Success get 25 Jenis Layanan"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ServiceType"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kuotaTerpakai",
+                    "sisaKuota"
+                  ],
+                  "properties": {
+                    "kuotaTerpakai": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sisaKuota": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            }
           }
         }
       }
@@ -6058,7 +6329,7 @@
       "name": "08 Pengajuan dan Persetujuan"
     },
     {
-      "name": "09 Registration Demo"
+      "name": "09 Registration"
     },
     {
       "name": "Pengajuan dan Persetujuan"

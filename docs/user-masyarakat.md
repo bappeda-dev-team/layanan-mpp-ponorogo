@@ -50,6 +50,8 @@ Contoh jawaban CAPTCHA bukan kode tetap. Ambil yang baru sebelum register/login.
 
 ## Mendaftar pelayanan dan kuota
 
+Field `nik` memakai tepat 16 digit angka. Pada registrasi akun, field ini opsional dan nilainya disimpan terenkripsi. Pada pendaftaran pelayanan, kirim `pemohon.nik`.
+
 Registrasi akun berbeda dengan pendaftaran pelayanan. Setelah register/login, pengguna memilih jadwal lewat API jadwal/available, kemudian POST /api/v1/pendaftaran dengan tanggal_kunjungan dan layanan_ids. Sertakan Bearer token user untuk menautkan pendaftaran ke akun; jika tanpa token, tetap menjadi guest. Token tidak valid tidak otomatis diturunkan menjadi guest.
 
 Body pendaftaran tetap:
@@ -64,7 +66,7 @@ Body pendaftaran tetap:
 
 Jangan kirim user_id pada body. Backend mengambil owner dari sesi yang sudah diautentikasi, bukan nama/NIK/email pemohon. Satu akun dapat mendaftarkan pemohon yang datanya diisi pada body, tetapi riwayat tetap dimiliki akun pembuat. Guest tidak otomatis dipindahkan ke akun dengan nama atau email serupa. Untuk guest, tindak lanjut masih menggunakan token barcode; token tersebut juga menjadi bukti kepemilikan saat membatalkan sesuai API yang sudah ada.
 
-Kuota user dan guest berbagi aturan yang sama: satu slot per jenis unik per tanggal pada pendaftaran yang berhasil. Booking memeriksa jadwal, hari libur, revisi/approval dan kuota dalam transaksi. Tidak tersedia menghasilkan 409 tanpa memakai kuota. Pembatalan mengembalikan ketersediaan, tetap muncul sebagai cancelled pada riwayat akun. Registrasi akun atau login sendiri tidak mengurangi kuota.
+Kuota user dan guest berbagi aturan yang sama: satu slot per jenis unik per tanggal pada pendaftaran yang berhasil. Booking memeriksa jadwal, hari libur, revisi/approval dan kuota dalam transaksi. Tidak tersedia menghasilkan 409 tanpa memakai kuota. Pembatalan mengembalikan ketersediaan, tetap muncul sebagai canceled pada riwayat akun. Registrasi akun atau login sendiri tidak mengurangi kuota.
 
 Riwayat hanya berisi snapshot pendaftaran dengan pendaftaran.user_id sama dengan sesi aktif. Tidak menerima user_id sebagai query sumber otoritas dan tidak menampilkan pendaftaran guest atau akun lain.
 

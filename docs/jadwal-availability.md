@@ -6,8 +6,7 @@ Implementasi berada di `internal/jadwal`, `internal/harilibur`, dan penguatan tr
 
 | Method | URL | Akses |
 |---|---|---|
-| GET | `/api/v1/jadwal?kode_ipp=2.12.01` | Publik |
-| GET | `/api/v1/jadwal/available?kode_ipp=2.12.01&tanggal=2026-11-23` | Publik |
+| GET | `/api/v1/ipp/2.12.01/jenis-layanan?tanggal=2026-11-23` | Daftar jenis dan kuota |
 | GET | `/api/v1/jadwal/available?kode_ipp=2.12.01&tanggal=2026-11-23&jenis_id=162407` | Publik, cek satu jenis |
 | GET | `/api/v1/admin/hari-libur` | Super Admin |
 | POST | `/api/v1/admin/hari-libur` | Super Admin |
@@ -16,48 +15,15 @@ Implementasi berada di `internal/jadwal`, `internal/harilibur`, dan penguatan tr
 | POST | `/api/v1/pendaftaran` | Publik; memvalidasi dan mengambil kuota |
 | POST | `/api/v1/pendaftaran/batal` | Pemilik token barcode |
 
-`kode_ipp` wajib pada kedua GET jadwal. `tanggal` wajib pada pengecekan, format YYYY-MM-DD. `jenis_id` opsional; bila dikirim, harus merupakan jenis publik dalam IPP yang dipilih (selain itu 404). IPP tidak ditemukan 404, query/tanggal invalid 400.
+Daftar jenis mengembalikan `data[]` dengan `kuota`, `kuotaTerpakai`, dan `sisaKuota` per jenis. Gunakan `tanggal` dalam format YYYY-MM-DD untuk melihat slot pada tanggal kunjungan. Defaultnya hari ini di Asia/Jakarta.
 
-List jadwal memuat `kodeIpp`, `ipp`, dan `jenisLayanan[]`. Setiap jenis berisi id, jenisLayanan, kuota, jadwal[], layanan[]. Layanan berisi id, layanan, estimasiDurasi. Hanya paket approved, belum dihapus, dan mempunyai layanan aktif yang tampil. Membawa token Admin tidak membuka draft pada API jadwal publik ini. Jadwal tetap pola mingguan; gunakan endpoint available untuk tanggal konkret.
+Cek ketersediaan membutuhkan `kode_ipp`, `jenis_id`, dan `tanggal`. Respons `data` berisi `ipp`, `hari`, `tanggal`, `available`, dan `jenisLayanan`. Jika tanggal tidak tersedia, responsnya tetap HTTP 200 dengan `available: false`.
 
-## Contoh cek tanggal
-
-```json
-{
-  "statusCode": 200,
-  "success": true,
-  "message": "Success check availability",
-  "data": {
-    "kodeIpp": "2.12.01",
-    "ipp": "Dinas Kependudukan dan Catatan Sipil",
-    "tanggal": "2026-11-23",
-    "hari": "Senin",
-    "available": true,
-    "hariLibur": [],
-    "jenisLayanan": [
-      {
-        "id": "162407",
-        "jenisLayanan": "Identitas Penduduk",
-        "kuota": 30,
-        "jadwal": [{"hari":"Senin","jamBuka":"08:00","jamTutup":"15:00"}],
-        "layanan": [{"id":"184526","layanan":"Perekaman KTP-el","estimasiDurasi":20}],
-        "kuotaTerpakai": 4,
-        "sisaKuota": 26,
-        "available": true,
-        "alasan": "TERSEDIA"
-      }
-    ]
-  }
-}
-```
-
-Angka dan isi contoh hanya ilustrasi, bukan seed baru. `available` tingkat IPP true jika minimal satu jenis tersedia. Hasil false tetap 200 karena pengecekan berhasil.
-
-Syarat tersedia: jenis approved, layanan aktif, tanggal tidak lewat menurut Asia/Jakarta, hari sesuai jadwal, bukan hari libur, dan sisa kuota >0. Untuk tanggal hari ini, jam saat ini harus belum mencapai jam tutup; pemesanan sebelum jam buka diperbolehkan. Alasan false: TANGGAL_SUDAH_LEWAT, HARI_LIBUR, LAYANAN_TIDAK_TERSEDIA, JAM_LAYANAN_SUDAH_TUTUP, KUOTA_HABIS, atau TIDAK_ADA_JADWAL. Jenis tanpa layanan aktif tidak tampil pada katalog publik, sehingga selector jenis tersebut menghasilkan 404.
+Syarat tersedia: jenis approved, layanan aktif, tanggal tidak lewat menurut Asia/Jakarta, hari sesuai jadwal, bukan hari libur, dan sisa kuota >0. Untuk tanggal hari ini, jam WIB harus berada dari jam buka (inklusif) hingga sebelum jam tutup. Untuk tanggal mendatang, jam saat ini tidak membatasi pemesanan. Alasan false: TANGGAL_SUDAH_LEWAT, HARI_LIBUR, LAYANAN_TIDAK_TERSEDIA, JAM_LAYANAN_BELUM_BUKA, JAM_LAYANAN_SUDAH_TUTUP, KUOTA_HABIS, atau TIDAK_ADA_JADWAL. Jenis tanpa layanan aktif tidak tampil pada katalog publik, sehingga selector jenis tersebut menghasilkan 404.
 
 ## Perhitungan kuota
 
-Kuota dimiliki jenis layanan dan berlaku per tanggal. Satu pendaftaran berhasil memakai satu slot untuk setiap jenis unik. Memilih dua layanan dalam jenis yang sama tetap memakai satu slot jenis tersebut. Memilih layanan dari dua jenis memakai satu slot masing-masing. Kuota terpakai dihitung dari relasi `pendaftaran_jenis` yang induknya berstatus booked; cancelled tidak dihitung. Kuota nol berarti tidak tersedia.
+Kuota dimiliki jenis layanan dan berlaku per tanggal. Satu pendaftaran berhasil memakai satu slot untuk setiap jenis unik. Memilih dua layanan dalam jenis yang sama tetap memakai satu slot jenis tersebut. Memilih layanan dari dua jenis memakai satu slot masing-masing. Kuota terpakai dihitung dari relasi `pendaftaran_jenis` yang induknya berstatus selain canceled; canceled tidak dihitung. Kuota nol berarti tidak tersedia.
 
 GET available tidak menahan slot. POST pendaftaran mengecek ulang approval/revisi, layanan aktif, tanggal/jadwal, hari libur dan kuota dalam transaksi. IPP dan jenis dikunci dengan urutan tetap; dua request slot terakhir hanya dapat menghasilkan satu pendaftaran. Seluruh pilihan diterima bersama atau ditolak bersama (409); tidak ada pengambilan kuota parsial. Perubahan katalog setelah pemilihan dapat menghasilkan 409 dan pengguna harus memilih ulang.
 
@@ -88,7 +54,7 @@ Content-Type: application/json
 {"barcode_token":"TOKEN_BARCODE_DARI_PENDAFTARAN"}
 ```
 
-Token barcode bertindak sebagai bukti kepemilikan, seperti endpoint scan yang sudah ada. Tidak menerima ID pendaftaran saja. Pembatalan mengubah status menjadi cancelled dan memperbarui snapshot. Mengulang pembatalan tidak mengembalikan kuota dua kali. Scan tetap read-only dan dapat menampilkan data cancelled. Token invalid 400; token tidak ditemukan 404. Tidak ada antrean/check-in baru pada perubahan ini.
+Token barcode bertindak sebagai bukti kepemilikan, seperti endpoint scan yang sudah ada. Tidak menerima ID pendaftaran saja. Pembatalan mengubah status menjadi canceled dan memperbarui snapshot. Mengulang pembatalan tidak mengembalikan kuota dua kali. Scan tetap read-only dan dapat menampilkan data canceled. Token invalid 400; token tidak ditemukan 404. Tidak ada antrean/check-in baru pada perubahan ini.
 
 ## Database dan aktivasi
 
@@ -107,3 +73,5 @@ Import `api/postman/09_jadwal_kuota_hari_libur.postman_collection.json`, atau co
 - hari_libur_id, pendaftaran_id, barcode_token: disimpan dari respons create terkait.
 
 Katalog harus sudah approved melalui alur submit/verifikasi. Login Super Admin untuk mengisi super_token sebelum CRUD libur. Jalankan manual: cek tanggal → tambah hari libur → cek false → hapus libur → daftar → cek kuota berkurang → batal → cek kuota kembali. Jangan Run All karena tambah libur dan pendaftaran pada tanggal sama merupakan skenario alternatif.
+
+GET `/api/v1/jadwal` tidak memerlukan Basic Auth atau Bearer token. Header Authorization yang ikut terkirim diabaikan pada endpoint ini. Di Postman pilih No Auth.

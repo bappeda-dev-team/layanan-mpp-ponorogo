@@ -11,6 +11,7 @@ import (
 
 func TestPublicUserRegistrationLoginAndHistory(t *testing.T) {
 	s := setup(t)
+	s.now = s.now.Add(time.Second)
 	input := map[string]any{"nama": "Ilham", "alamat": "Madiun", "email": "Ilham@mail.com", "jenis_kelamin": "L", "tempat_lahir": "Madiun", "tanggal_lahir": "1998-04-07", "nomor_telepon": "081234567890", "password": "123"}
 	raw := func(v any) string {
 		b, err := json.Marshal(v)
@@ -75,14 +76,14 @@ func TestPublicUserRegistrationLoginAndHistory(t *testing.T) {
 	if len(s.call("GET", "/api/v1/user/riwayat", other, "", 200)["data"].([]any)) != 0 {
 		t.Fatal("cross-user history leak")
 	}
-	available := record(s.call("GET", "/api/v1/jadwal/available?kode_ipp=2.12.01&jenis_id=162407&tanggal=2026-11-16", "", "", 200))
-	kind := available["jenisLayanan"].([]any)[0].(map[string]any)
+	kinds := s.call("GET", "/api/v1/ipp/2.12.01/jenis-layanan?tanggal=2026-11-16", "", "", 200)["data"].([]any)
+	kind := kinds[0].(map[string]any)
 	if kind["kuotaTerpakai"] != float64(2) {
 		t.Fatal("user/guest quota not shared")
 	}
 	s.call("POST", "/api/v1/pendaftaran/batal", "", raw(map[string]any{"barcode_token": mine["barcodeToken"]}), 200)
 	history = s.call("GET", "/api/v1/user/riwayat", token, "", 200)["data"].([]any)
-	if history[0].(map[string]any)["status"] != "cancelled" {
+	if history[0].(map[string]any)["status"] != "canceled" {
 		t.Fatal("history status stale")
 	}
 	s.call("POST", "/api/v1/user/auth/logout", token, `{}`, 200)

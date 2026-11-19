@@ -343,14 +343,14 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pegawai_id\": \"{{pegawai_id}}\",\n  \"loket_id\": \"{{loket_id}}\",\n  \"shift_id\": \"{{shift_id}}\",\n  \"tanggal\": \"{{tanggal_penugasan}}\"\n}",
+              "raw": "{\n  \"pegawai_id\": \"{{pegawai_id}}\",\n  \"loket_id\": \"{{loket_id}}\",\n  \"shift_id\": \"{{shift_id}}\",\n  \"hari\": [\n    \"Senin\",\n    \"Rabu\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Respons: ipp, nama, nomorLoket, shift, hari, tanggal, mulai, selesai; hari Indonesia dan waktu WIB. Tidak mengembalikan ID; ID penugasan tetap tersedia pada GET daftar penugasan.",
+            "description": "Penugasan mingguan berulang; kirim hari tanpa tanggal. Respons: id, ipp, nama, nomorLoket, shift, hari[]. Login hanya selama shift yang ditugaskan (WIB), termasuk setelah tengah malam. Jadwal bentrok ditolak 409.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1189,7 +1189,7 @@
                 }
               ]
             },
-            "description": "Hanya Super Admin. Query kode_ipp opsional. Respons tepat kodeIpp, namaIpp, jenisLayanan, revision, pengajuanId, submittedAt WIB, statusVerifikasi; tanpa children/ID jenis."
+            "description": "Hanya Super Admin. Query kode_ipp opsional. Ringkasan pengajuan berisi kodeIpp, namaIpp, jenisLayanan, kuotaHarian, revision, jenisLayananId, submittedAt WIB, dan statusVerifikasi. Gunakan jenisLayananId sebagai id pada PUT verifikasi."
           }
         },
         {
@@ -1303,7 +1303,7 @@
         {
           "name": "Approve Jenis Layanan",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
@@ -1342,7 +1342,7 @@
         {
           "name": "Reject Jenis Layanan",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
@@ -1384,32 +1384,10 @@
       "name": "Jadwal & Availability",
       "item": [
         {
-          "name": "List Jadwal per IPP",
+          "name": "List Jenis Layanan dan Kuota per IPP",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/jadwal?kode_ipp={{jadwal_kode_ipp}}",
-            "auth": {
-              "type": "noauth"
-            },
-            "header": []
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cek Tanggal Available — Seluruh Jenis",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/jadwal/available?kode_ipp={{jadwal_kode_ipp}}&tanggal={{tanggal_kunjungan}}",
+            "url": "{{base_url}}/api/v1/ipp/{{jadwal_kode_ipp}}/jenis-layanan?tanggal={{tanggal_kunjungan}}",
             "auth": {
               "type": "noauth"
             },
@@ -1620,7 +1598,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\",\n    \"telepon\": \"\",\n    \"alamat\": \"\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"alamat\": \"Alamat dummy\",\n    \"email\": \"pemohon@example.com\",\n    \"nik\": \"0000000000000001\",\n    \"jenis_kelamin\": \"L\",\n    \"tempat_lahir\": \"Madiun\",\n    \"tanggal_lahir\": \"1998-04-07\",\n    \"nomor_telepon\": \"081234567890\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1782,7 +1760,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Ilham\",\n  \"alamat\": \"Madiun\",\n  \"email\": \"{{user_email}}\",\n  \"jenis_kelamin\": \"L\",\n  \"tempat_lahir\": \"Madiun\",\n  \"tanggal_lahir\": \"1998-04-07\",\n  \"nomor_telepon\": \"081234567890\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+              "raw": "{\n  \"nama\": \"Ilham\",\n  \"alamat\": \"Madiun\",\n  \"email\": \"{{user_email}}\",\n  \"jenis_kelamin\": \"L\",\n  \"tempat_lahir\": \"Madiun\",\n  \"tanggal_lahir\": \"1998-04-07\",\n  \"nomor_telepon\": \"081234567890\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\",\n  \"nik\": \"0000000000000001\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1961,7 +1939,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"alamat\": \"Alamat dummy\",\n    \"email\": \"pemohon@example.com\",\n    \"nik\": \"0000000000000001\",\n    \"jenis_kelamin\": \"L\",\n    \"tempat_lahir\": \"Madiun\",\n    \"tanggal_lahir\": \"1998-04-07\",\n    \"nomor_telepon\": \"081234567890\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1998,7 +1976,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+              "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"alamat\": \"Alamat dummy\",\n    \"email\": \"pemohon@example.com\",\n    \"nik\": \"0000000000000001\",\n    \"jenis_kelamin\": \"L\",\n    \"tempat_lahir\": \"Madiun\",\n    \"tanggal_lahir\": \"1998-04-07\",\n    \"nomor_telepon\": \"081234567890\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

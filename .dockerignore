@@ -1,0 +1,15 @@
+.git
+.idea
+.agents
+.codex
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+*.test
+coverage*
+api/*.zip
+
+# Hot reload build output
+tmp

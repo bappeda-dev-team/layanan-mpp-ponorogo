@@ -6,10 +6,15 @@ import (
 )
 
 type Applicant struct {
-	Nama    string `json:"nama"`
-	NIK     string `json:"nik"`
-	Telepon string `json:"telepon"`
-	Alamat  string `json:"alamat"`
+	Nama         string `json:"nama"`
+	Alamat       string `json:"alamat"`
+	Email        string `json:"email,omitempty"`
+	NIK          string `json:"nik,omitempty"`
+	JenisKelamin string `json:"jenis_kelamin,omitempty"`
+	TempatLahir  string `json:"tempat_lahir,omitempty"`
+	TanggalLahir string `json:"tanggal_lahir,omitempty"`
+	NomorTelepon string `json:"nomor_telepon,omitempty"`
+	Telepon      string `json:"telepon,omitempty"`
 }
 type Request struct {
 	Pemohon Applicant `json:"pemohon"`
@@ -17,6 +22,7 @@ type Request struct {
 	Layanan []string  `json:"layanan_ids"`
 }
 type Service struct {
+	Singkatan      *string `json:"-" db:"singkatan"`
 	Revision       int64   `json:"-" db:"revision"`
 	KodeIPP        string  `json:"kode_ipp" db:"kode_ipp"`
 	Logo           *string `json:"logo_img" db:"logo_img"`
@@ -38,14 +44,14 @@ type Service struct {
 	Persyaratan json.RawMessage `json:"persyaratan" db:"persyaratan"`
 }
 type Registration struct {
-	ID        string    `json:"id"`
-	Pemohon   Applicant `json:"pemohon"`
-	Tanggal   string    `json:"tanggal_kunjungan"`
-	Layanan   []Service `json:"layanan"`
-	Status    string    `json:"status"`
-	Nomor     *string   `json:"nomor_antrean"`
-	CreatedAt string    `json:"created_at"`
-	Mode      string    `json:"mode"`
+	ManualCode string    `json:"manual_code,omitempty"`
+	ID         string    `json:"id"`
+	Pemohon    Applicant `json:"pemohon"`
+	Tanggal    string    `json:"tanggal_kunjungan"`
+	Layanan    []Service `json:"layanan"`
+	Status     string    `json:"status"`
+	Nomor      *string   `json:"nomor_antrean"`
+	CreatedAt  string    `json:"created_at"`
 }
 type Created struct {
 	Registration

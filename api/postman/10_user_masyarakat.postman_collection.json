@@ -68,7 +68,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nama\": \"Ilham\",\n  \"alamat\": \"Madiun\",\n  \"email\": \"{{user_email}}\",\n  \"jenis_kelamin\": \"L\",\n  \"tempat_lahir\": \"Madiun\",\n  \"tanggal_lahir\": \"1998-04-07\",\n  \"nomor_telepon\": \"081234567890\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\"\n}",
+          "raw": "{\n  \"nama\": \"Ilham\",\n  \"alamat\": \"Madiun\",\n  \"email\": \"{{user_email}}\",\n  \"jenis_kelamin\": \"L\",\n  \"tempat_lahir\": \"Madiun\",\n  \"tanggal_lahir\": \"1998-04-07\",\n  \"nomor_telepon\": \"081234567890\",\n  \"password\": \"{{user_password}}\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha_answer\": \"{{captcha_answer}}\",\n  \"nik\": \"0000000000000001\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -247,7 +247,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"alamat\": \"Alamat dummy\",\n    \"email\": \"pemohon@example.com\",\n    \"nik\": \"0000000000000001\",\n    \"jenis_kelamin\": \"L\",\n    \"tempat_lahir\": \"Madiun\",\n    \"tanggal_lahir\": \"1998-04-07\",\n    \"nomor_telepon\": \"081234567890\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -284,7 +284,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"nik\": \"0000000000000001\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
+          "raw": "{\n  \"pemohon\": {\n    \"nama\": \"Pemohon Dummy\",\n    \"alamat\": \"Alamat dummy\",\n    \"email\": \"pemohon@example.com\",\n    \"nik\": \"0000000000000001\",\n    \"jenis_kelamin\": \"L\",\n    \"tempat_lahir\": \"Madiun\",\n    \"tanggal_lahir\": \"1998-04-07\",\n    \"nomor_telepon\": \"081234567890\"\n  },\n  \"tanggal_kunjungan\": \"{{tanggal_kunjungan}}\",\n  \"layanan_ids\": [\n    \"{{jadwal_layanan_id}}\"\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -21,9 +21,18 @@ type ServiceInput struct {
 	Aktif       *bool           `json:"is_aktif"`
 }
 type IPP struct {
+	Singkatan *string `json:"singkatan"`
 	KodeGerai *string `json:"kode_gerai"`
 	ID        string  `json:"id"`
 	Kode      string  `json:"kode_ipp"`
 	Nama      string  `json:"ipp"`
+	Logo      *string `json:"logo_img"`
+}
+
+type CreateIPPInput struct {
+	Singkatan *string `json:"singkatan"`
+	Kode      string  `json:"kode_ipp"`
+	Nama      string  `json:"ipp"`
+	KodeGerai *string `json:"kode_gerai"`
 	Logo      *string `json:"logo_img"`
 }

@@ -21,7 +21,7 @@
             }
           ]
         },
-        "description": "Hanya Super Admin. Query kode_ipp opsional. Respons tepat kodeIpp, namaIpp, jenisLayanan, revision, pengajuanId, submittedAt WIB, statusVerifikasi; tanpa children/ID jenis."
+        "description": "Hanya Super Admin. Query kode_ipp opsional. Ringkasan pengajuan berisi kodeIpp, namaIpp, jenisLayanan, kuotaHarian, revision, jenisLayananId, submittedAt WIB, dan statusVerifikasi. Gunakan jenisLayananId sebagai id pada PUT verifikasi."
       }
     },
     {
@@ -489,7 +489,7 @@
         {
           "name": "Verifikasi jenis — approved",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
@@ -518,7 +518,7 @@
         {
           "name": "Verifikasi jenis — rejected",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",

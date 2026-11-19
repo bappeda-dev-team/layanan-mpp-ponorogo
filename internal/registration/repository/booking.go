@@ -86,9 +86,16 @@ func (r Repository) Save(ctx context.Context, v entity.Stored) error {
 			return err
 		}
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO pendaftaran(id,token_hash,snapshot,tanggal_kunjungan,status,user_id) VALUES($1,$2,$3::jsonb,$4::date,'booked',$5)", v.ID, v.Hash, string(v.Snapshot), snapshot.Tanggal, v.UserID)
+	result, err := tx.ExecContext(ctx, "INSERT INTO pendaftaran(id,token_hash,snapshot,tanggal_kunjungan,status,user_id,manual_code) VALUES($1,$2,$3::jsonb,$4::date,'booked',$5,$6) ON CONFLICT (manual_code) DO NOTHING", v.ID, v.Hash, string(v.Snapshot), snapshot.Tanggal, v.UserID, snapshot.ManualCode)
 	if err != nil {
 		return err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return service.ErrManualCodeCollision
 	}
 	// One registration consumes one slot for each distinct selected jenis layanan.
 	for _, key := range ids {
@@ -114,8 +121,8 @@ func (r Repository) Cancel(ctx context.Context, hash string) (entity.Registratio
 	if err != nil {
 		return out, err
 	}
-	if status != "cancelled" {
-		_, err = tx.ExecContext(ctx, `UPDATE pendaftaran SET status='cancelled',snapshot=jsonb_set(snapshot,'{status}','"cancelled"'::jsonb) WHERE id=$1`, key)
+	if status != "canceled" {
+		_, err = tx.ExecContext(ctx, `UPDATE pendaftaran SET status='canceled',snapshot=jsonb_set(snapshot,'{status}','"canceled"'::jsonb) WHERE id=$1`, key)
 		if err != nil {
 			return out, err
 		}
@@ -123,6 +130,6 @@ func (r Repository) Cancel(ctx context.Context, hash string) (entity.Registratio
 	if err = json.Unmarshal(raw, &out); err != nil {
 		return out, err
 	}
-	out.Status = "cancelled"
+	out.Status = "canceled"
 	return out, tx.Commit()
 }

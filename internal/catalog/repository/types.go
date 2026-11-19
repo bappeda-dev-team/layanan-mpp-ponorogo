@@ -9,6 +9,7 @@ import (
 	"github.com/jmoiron/sqlx"
 	id "mpp-be-consent/internal/auth/entity"
 	"mpp-be-consent/internal/catalog/entity"
+	quota "mpp-be-consent/internal/jadwal/repository"
 	"mpp-be-consent/pkg/apperror"
 	"time"
 )
@@ -183,4 +184,20 @@ func (r Repository) GeraiForIPP(ctx context.Context, code string) (string, error
 		return "", apperror.Conflict("Kode gerai pada master IPP belum diatur")
 	}
 	return gerai.String, nil
+}
+
+func (r Repository) CreateIPP(ctx context.Context, ipp entity.IPP) error {
+	if _, err := id.Require(ctx, id.SuperAdmin); err != nil {
+		return err
+	}
+	_, err := r.DB.ExecContext(ctx, `INSERT INTO instansi_perangkat_daerah(id,kode_ipp,ipp,kode_gerai,logo_img,singkatan) VALUES($1,$2,$3,$4,$5,$6)`, ipp.ID, ipp.Kode, ipp.Nama, ipp.KodeGerai, ipp.Logo, ipp.Singkatan)
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return apperror.Conflict("Kode IPP atau kode gerai sudah digunakan")
+	}
+	return err
+}
+
+func (r Repository) UsedQuota(ctx context.Context, kode, tanggal string) (map[string]int, error) {
+	return quota.UsedQuota(ctx, r.DB, kode, tanggal)
 }

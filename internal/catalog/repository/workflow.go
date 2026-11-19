@@ -250,7 +250,7 @@ func (r Repository) DeleteService(ctx context.Context, key string) error {
 	return tx.Commit()
 }
 func (r Repository) IPPs(ctx context.Context) ([]entity.IPP, error) {
-	rows, err := r.DB.QueryContext(ctx, "SELECT id,kode_ipp,ipp,logo_img,kode_gerai FROM instansi_perangkat_daerah ORDER BY kode_ipp,id")
+	rows, err := r.DB.QueryContext(ctx, "SELECT id,kode_ipp,ipp,logo_img,kode_gerai,singkatan FROM instansi_perangkat_daerah ORDER BY kode_ipp,id")
 	out := []entity.IPP{}
 	if err != nil {
 		return out, err
@@ -258,7 +258,7 @@ func (r Repository) IPPs(ctx context.Context) ([]entity.IPP, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var v entity.IPP
-		if err = rows.Scan(&v.ID, &v.Kode, &v.Nama, &v.Logo, &v.KodeGerai); err != nil {
+		if err = rows.Scan(&v.ID, &v.Kode, &v.Nama, &v.Logo, &v.KodeGerai, &v.Singkatan); err != nil {
 			return out, err
 		}
 		out = append(out, v)
@@ -289,7 +289,7 @@ func (r Repository) PendingVerification(ctx context.Context, code string) (json.
 	if _, err := id.Require(ctx, id.SuperAdmin); err != nil {
 		return nil, err
 	}
-	rows, err := r.DB.QueryContext(ctx, `SELECT j.kode_ipp,i.ipp,p.snapshot->'jenis'->>'jenis_layanan',p.revision,p.id,p.submitted_at,p.status
+	rows, err := r.DB.QueryContext(ctx, `SELECT j.kode_ipp,i.ipp,p.snapshot->'jenis'->>'jenis_layanan',COALESCE((p.snapshot->'jenis'->>'kuota')::integer,j.kuota),p.revision,j.id,p.submitted_at,p.status
  FROM pengajuan_katalog p JOIN jenis_layanan j ON j.id=p.jenis_id JOIN instansi_perangkat_daerah i ON i.kode_ipp=j.kode_ipp
  WHERE p.status='pending' AND p.revision=j.revision AND j.status_verifikasi='pending' AND j.deleted_at IS NULL
  AND ($1='' OR j.kode_ipp=$1) ORDER BY p.submitted_at,p.id`, code)
@@ -301,7 +301,7 @@ func (r Repository) PendingVerification(ctx context.Context, code string) (json.
 	loc, _ := time.LoadLocation("Asia/Jakarta")
 	for rows.Next() {
 		var v entity.PendingVerification
-		if err = rows.Scan(&v.KodeIPP, &v.NamaIPP, &v.JenisLayanan, &v.Revision, &v.PengajuanID, &v.SubmittedAt, &v.Status); err != nil {
+		if err = rows.Scan(&v.KodeIPP, &v.NamaIPP, &v.JenisLayanan, &v.KuotaHarian, &v.Revision, &v.JenisLayananID, &v.SubmittedAt, &v.Status); err != nil {
 			return nil, err
 		}
 		v.SubmittedAt = v.SubmittedAt.In(loc)

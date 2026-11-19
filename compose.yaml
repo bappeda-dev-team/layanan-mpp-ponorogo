@@ -1,18 +1,89 @@
+x-app: &app
+  image: mpp-be-consent:local
+  build:
+    context: .
+  environment: &app-environment
+    APP_ENV: development
+    HTTP_ADDR: 0.0.0.0:8080
+    # pgx reads credentials from PG* variables without URL escaping.
+    DATABASE_URL: "host=db port=5432 sslmode=disable"
+    PGUSER: ${POSTGRES_USER:-mpp}
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    PGDATABASE: ${POSTGRES_DB:-layanan_mpp_ponorogo}
+    REDIS_URL: redis://redis:6379/0
+    REDIS_NAMESPACE: ${REDIS_NAMESPACE:-mpp:auth:v1}
+    CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    BASIC_AUTH_USERNAME: ${BASIC_AUTH_USERNAME:-mallpelayananpublikpng}
+    BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:?Set BASIC_AUTH_PASSWORD in .env}
+    PII_MASTER_KEY: ${PII_MASTER_KEY:?Set PII_MASTER_KEY in .env}
+
 services:
+  api:
+    <<: *app
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${API_PORT:-8080}:8080'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  migrate:
+    <<: *app
+    command: ['db', 'migrate']
+    restart: 'no'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  seed:
+    <<: *app
+    profiles: ['tools']
+    command: ['db', 'seed']
+    environment:
+      <<: *app-environment
+      SEED_SUPERADMIN_EMAIL: ${SEED_SUPERADMIN_EMAIL:-super@adminpng.com}
+      SEED_SUPERADMIN_PASSWORD: ${SEED_SUPERADMIN_PASSWORD:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-mpp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-layanan_mpp_ponorogo}
     ports:
-      - '127.0.0.1:5433:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
     volumes:
       - mpp_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 3s
       timeout: 3s
       retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
 volumes:
   mpp_data:
+  redis_data:

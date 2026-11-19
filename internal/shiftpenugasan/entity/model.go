@@ -1,9 +1,5 @@
 package entity
 
-import (
-	"time"
-)
-
 type ShiftInput struct {
 	Nama    string `json:"nama"`
 	Mulai   string `json:"jam_mulai"`
@@ -11,10 +7,10 @@ type ShiftInput struct {
 }
 
 type AssignmentInput struct {
-	PegawaiID string `json:"pegawai_id"`
-	LoketID   string `json:"loket_id"`
-	ShiftID   string `json:"shift_id"`
-	Tanggal   string `json:"tanggal"`
+	PegawaiID string   `json:"pegawai_id"`
+	LoketID   string   `json:"loket_id"`
+	ShiftID   string   `json:"shift_id"`
+	Hari      []string `json:"hari"`
 }
 
 type Shift struct {
@@ -32,6 +28,6 @@ type Assignment struct {
 	ID          string `json:"id"`
 	KodeIPP     string `json:"kode_ipp"`
 	AssignmentInput
-	Mulai   time.Time `json:"mulai_at"`
-	Selesai time.Time `json:"selesai_at"`
 }
+
+var Days = [...]string{"Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"}
