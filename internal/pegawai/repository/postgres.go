@@ -59,35 +59,56 @@ func (r Repository) CreateEmployee(ctx context.Context, key string, v entity.Ope
 		h := protector.Hash("nip", *v.NIP)
 		nipHash = &h
 	}
-	_, err = r.DB.ExecContext(ctx, "INSERT INTO pegawai(id,kode_ipp,role,nama,email,nip,password_hash,created_by,nip_hash) VALUES($1,$2,$9,$3,$4,$5,$6,$7,$8)", key, code, v.Nama, protector.Hash("email", v.Email), encrypted, hash, p.ID, nipHash, role)
+	_, err = r.DB.ExecContext(ctx, "INSERT INTO pegawai(id,kode_ipp,role,nama,email,nip,password_hash,created_by,nip_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)", key, code, role, v.Nama, protector.Hash("email", v.Email), encrypted, hash, p.ID, nipHash)
 	return id.Principal{ID: key, KodeIPP: &code, Role: role, Nama: v.Nama, Email: v.Email, NamaIPP: namaIPP}, dbaccess.MapError(err)
 }
+func employeeScope(ctx context.Context) (id.Role, *string, error) {
+	p, ok := id.FromContext(ctx)
+	if !ok {
+		return "", nil, apperror.Unauthorized("Authentication required")
+	}
+	if ok, _ := id.Manager(ctx); !ok {
+		return "", nil, apperror.Forbidden("Hanya Admin IPP dan Super Admin")
+	}
+	if p.Role == id.SuperAdmin {
+		return id.AdminIPP, nil, nil
+	}
+	return id.Operator, p.KodeIPP, nil
+}
+
 func (r Repository) ListEmployees(ctx context.Context, date string) (json.RawMessage, error) {
-	p, err := dbaccess.RequireAdmin(ctx)
+	role, code, err := employeeScope(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var out json.RawMessage
-	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,kode_ipp,role,nama,NULL::text AS email,nip,aktif FROM pegawai WHERE kode_ipp=$1 AND role='operator' ORDER BY nama,id LIMIT 200) x`, *p.KodeIPP)
-	if err == nil {
-		protector, e := pii.Load()
-		if e != nil {
-			return nil, e
-		}
-		var rows []map[string]any
-		if e = json.Unmarshal(out, &rows); e != nil {
-			return nil, e
-		}
-		for _, row := range rows {
-			if encrypted, ok := row["nip"].(string); ok {
-				value, e := protector.Decrypt(row["id"].(string), encrypted)
-				if e != nil {
-					return nil, e
-				}
-				row["nip"] = value
-			}
-		}
-		out, err = json.Marshal(rows)
-	}
+	err = r.DB.GetContext(ctx, &out, `
+		SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb)
+		FROM (
+			SELECT p.id, p.nama, p.nip, p.email, p.aktif,
+			       p.kode_ipp, i.ipp, p.role, p.created_at, NULL::timestamptz AS updated_at
+			FROM pegawai p
+			JOIN instansi_perangkat_daerah i ON i.kode_ipp = p.kode_ipp
+			WHERE p.role = $1 AND ($2::text IS NULL OR p.kode_ipp = $2)
+			ORDER BY p.nama, p.id
+			LIMIT 200
+		) x`, role, code)
 	return out, err
+}
+
+func (r Repository) MatchEmailHash(ctx context.Context, emailHash string) error {
+	role, code, err := employeeScope(ctx)
+	if err != nil {
+		return err
+	}
+	var matched int
+	err = r.DB.QueryRowContext(ctx, `
+		SELECT 1
+		FROM pegawai
+		WHERE email = $1 AND role = $2 AND ($3::text IS NULL OR kode_ipp = $3)
+	`, emailHash, role, code).Scan(&matched)
+	if errors.Is(err, sql.ErrNoRows) {
+		return apperror.NotFound("Hash tidak ditemukan")
+	}
+	return err
 }

@@ -1403,6 +1403,7 @@
                           "items": {
                             "type": "object",
                             "required": [
+                              "id",
                               "kodeIpp",
                               "ipp",
                               "singkatan",
@@ -1419,6 +1420,10 @@
                             ],
                             "additionalProperties": false,
                             "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "ID layanan"
+                              },
                               "kodeIpp": {
                                 "type": "string"
                               },

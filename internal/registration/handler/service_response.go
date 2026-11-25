@@ -7,6 +7,7 @@ import (
 )
 
 type serviceByTypeResponse struct {
+	ID             string          `json:"id"`
 	KodeIPP        string          `json:"kodeIpp"`
 	IPP            string          `json:"ipp"`
 	Singkatan      *string         `json:"singkatan"`
@@ -24,6 +25,7 @@ type serviceByTypeResponse struct {
 
 func serviceByType(s entity.Service) serviceByTypeResponse {
 	return serviceByTypeResponse{
+		ID:      s.ID,
 		KodeIPP: s.KodeIPP, IPP: s.IPP, Singkatan: s.Singkatan, LogoImg: s.Logo,
 		KodeGerai: s.KodeGerai, StatusJenis: s.StatusJenis, Layanan: s.Nama,
 		Deskripsi: s.Deskripsi, EstimasiDurasi: s.EstimasiDurasi, IsAktif: s.IsAktif,

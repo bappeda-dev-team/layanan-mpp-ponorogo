@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	id "mpp-be-consent/internal/auth/entity"
 	"mpp-be-consent/internal/pegawai/entity"
@@ -15,7 +16,9 @@ import (
 type Repository interface {
 	CreateEmployee(ctx context.Context, key string, v entity.OperatorInput, hash string) (id.Principal, error)
 	ListEmployees(context.Context, string) (json.RawMessage, error)
+	MatchEmailHash(context.Context, string) error
 }
+
 type Hasher interface{ Hash(string) (string, error) }
 type Service struct {
 	Repo      Repository
@@ -69,8 +72,11 @@ func (s Service) CreateEmployee(ctx context.Context, v entity.OperatorInput) (id
 	return s.Repo.CreateEmployee(ctx, key, v, hash)
 }
 func (s Service) ListEmployees(ctx context.Context, date string) (json.RawMessage, error) {
-	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
-		return nil, err
+	if _, ok := id.FromContext(ctx); !ok {
+		return nil, apperror.Unauthorized("Authentication required")
+	}
+	if ok, _ := id.Manager(ctx); !ok {
+		return nil, apperror.Forbidden("Hanya Admin IPP dan Super Admin")
 	}
 	if date != "" {
 		if _, err := time.Parse("2006-01-02", date); err != nil {
@@ -78,4 +84,15 @@ func (s Service) ListEmployees(ctx context.Context, date string) (json.RawMessag
 		}
 	}
 	return s.Repo.ListEmployees(ctx, date)
+}
+
+func (s Service) ReadHash(ctx context.Context, hash string) error {
+	digest, ok := strings.CutPrefix(hash, "h1:")
+	if !ok || len(digest) != 64 || digest != strings.ToLower(digest) {
+		return apperror.BadRequest("hash tidak valid")
+	}
+	if _, err := hex.DecodeString(digest); err != nil {
+		return apperror.BadRequest("hash tidak valid")
+	}
+	return s.Repo.MatchEmailHash(ctx, hash)
 }

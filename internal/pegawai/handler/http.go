@@ -13,14 +13,27 @@ import (
 type Handler struct{ Service service.Service }
 
 func (h Handler) Register(r *gin.Engine) {
-	v := r.Group("/api/v1/admin", httpserver.Only(identity.AdminIPP))
-	v.GET("/pegawai", func(c *gin.Context) {
+	r.GET("/api/v1/admin/pegawai", httpserver.Managers(), func(c *gin.Context) {
 		out, err := h.Service.ListEmployees(c.Request.Context(), c.Query("tanggal"))
 		if err != nil {
 			apiresponse.Fail(c, err)
 			return
 		}
 		apiresponse.Write(c, 200, "Success get pegawai", out)
+	})
+	r.POST("/api/v1/hash/read", httpserver.Managers(), func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		var req struct {
+			Hash string `json:"hash"`
+		}
+		if !httpinput.Bind(c, &req) {
+			return
+		}
+		if err := h.Service.ReadHash(c.Request.Context(), req.Hash); err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		apiresponse.Write(c, 200, "Success match hash", "")
 	})
 	r.POST("/api/v1/admin/pegawai", httpserver.Managers(), func(c *gin.Context) {
 		var req entity.OperatorInput

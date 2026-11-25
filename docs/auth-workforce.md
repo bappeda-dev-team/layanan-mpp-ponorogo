@@ -49,7 +49,7 @@ Login dibatasi per IP+email: salah password ke-3 memicu 429 dan jeda 5 menit. Ti
 
 ## Pegawai, loket, shift, penugasan
 
-Semua `/api/v1/admin/{pegawai,gerai,loket,shift,penugasan,absensi}` memerlukan Admin IPP milik sendiri. Super Admin tidak otomatis memperoleh akses operasional/registrasi operator.
+`GET /api/v1/admin/pegawai` menampilkan akun ber-role `admin_ipp` dari semua IPP untuk Super Admin, dan akun ber-role `operator` dari IPP sendiri untuk Admin IPP. Endpoint gerai, loket, shift, penugasan, dan absensi tetap memerlukan Admin IPP milik sendiri.
 
 - POST /admin/pegawai: nama, email, password, nip opsional. Server memaksakan role=operator dan kode_ipp dari session. Field role/kode_ipp dari body ditolak. GET untuk list operator IPP sendiri, tanpa password/hash.
 - POST /admin/gerai: kode_gerai, nama. Seed menyediakan gerai berdasarkan kode gerai jenis yang ada.

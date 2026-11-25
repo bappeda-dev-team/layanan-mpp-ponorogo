@@ -58,7 +58,28 @@
     }
   ]
 }
+{
+  "aktif": true,
+  "email": null,
+  "id": "cd23912f2181b810e7fbcecd481713f1b48a4660d04941708205245d8e02bde1",
+  "kodeIpp": "2.12.01",
+  "nama": "Admin Dukcapil",
+  "nip": null,
+  "role": "admin_ipp"
+}
 
+{
+  "id": "cd23912f2181b810e7fbcecd481713f1b48a4660d04941708205245d8e02bde1",
+  "nama": "",
+  "nip": null,
+  "email": null,
+  "aktif": true,
+  "kodeIpp": "2.12.01",
+  "ipp": "",
+  "role": "admin_ipp",
+  "createdAt": null,
+  "updatedAt"
+}
 
 
 

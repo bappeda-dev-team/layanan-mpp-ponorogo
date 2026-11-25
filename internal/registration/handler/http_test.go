@@ -103,8 +103,8 @@ func TestServicesByTypeAliases(t *testing.T) {
 			t.Fatal(w.Body.String())
 		}
 		if strings.HasPrefix(path, "/api/v1/jenis-layanan/") {
-			fields := []string{"kodeIpp", "ipp", "singkatan", "logoImg", "kodeGerai", "statusJenis", "layanan", "deskripsi", "estimasiDurasi", "isAktif", "persyaratan", "jadwal", "standarPelayanan"}
-			if len(out.Data[0]) != len(fields) {
+			fields := []string{"id", "kodeIpp", "ipp", "singkatan", "logoImg", "kodeGerai", "statusJenis", "layanan", "deskripsi", "estimasiDurasi", "isAktif", "persyaratan", "jadwal", "standarPelayanan"}
+			if len(out.Data[0]) != len(fields) || out.Data[0]["id"] != "test" {
 				t.Fatal(w.Body.String())
 			}
 			remainder := w.Body.String()

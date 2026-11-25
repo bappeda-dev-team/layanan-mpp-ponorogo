@@ -1,6 +1,6 @@
 # Penyimpanan NIP dan email pegawai
 
-NIP pada `pegawai.nip` menggunakan AES-256-GCM dengan nonce acak dan employee ID sebagai associated data. `nip_hash` adalah HMAC untuk menolak NIP duplikat. Email pada `pegawai.email` hanya disimpan sebagai HMAC-SHA256 setelah trim dan lowercase. Password tetap bcrypt. Kunci enkripsi dan HMAC diturunkan terpisah dari `PII_MASTER_KEY`.
+NIP pada `pegawai.nip` menggunakan AES-256-GCM dengan nonce acak dan employee ID sebagai associated data. `nip_hash` adalah HMAC untuk menolak NIP duplikat. Kolom `pegawai.email` menyimpan HMAC-SHA256 setelah trim dan lowercase untuk login dan deteksi duplikat. Migrasi 027 menghapus salinan alamat email terenkripsi dari database yang pernah menyimpannya. Password tetap bcrypt. Kunci enkripsi dan HMAC diturunkan terpisah dari `PII_MASTER_KEY`.
 
 `PII_MASTER_KEY` sudah dibuat secara acak di `.env` lokal. Jangan mengganti atau menghapus kunci setelah migrasi: login email dan pembacaan NIP bergantung pada kunci yang sama. Simpan backup kunci terpisah dari backup database. `.env.example` hanya menyediakan placeholder. Instalasi baru dapat membuat kunci dengan `openssl rand -base64 32`.
 
@@ -16,6 +16,6 @@ Tidak perlu reset database atau seed ulang. Migrasi 009 mengubah email dan NIP l
 
 ## Kontrak API
 
-Body registrasi dan login tetap memakai email/NIP asli; frontend tidak melakukan hashing sendiri. Respons create operator masih bisa mengembalikan email dari request saat itu. Respons profil tidak mengandung email; khusus login operator, email berasal dari input login yang sudah dinormalisasi dan diverifikasi terhadap hash database; daftar pegawai mengembalikan email null karena alamat asli tidak disimpan. Hash email tidak diekspos melalui API. Daftar pegawai milik Admin IPP tetap mendekripsi NIP untuk ditampilkan.
+Body registrasi dan login tetap memakai email/NIP asli. `GET /api/v1/admin/pegawai` mengembalikan nilai kolom email dan NIP apa adanya. `POST /api/v1/hash/read` mencocokkan hash email dalam cakupan token dan mengembalikan `data: ""` jika cocok. Hash di luar cakupan atau tidak ditemukan menghasilkan 404.
 
 Data pada backup lama, log terdahulu, dan salinan database terdahulu tidak ikut berubah. Fitur pengiriman email atau pemulihan akun via email belum ditambahkan dalam perubahan ini.

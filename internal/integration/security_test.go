@@ -624,11 +624,75 @@ func TestSuperAdminCreatesOnlyAdminIPP(t *testing.T) {
 		t.Fatal("ID exposed")
 	}
 	s.call("POST", "/api/v1/admin/pegawai", super, `{"nama":"Duplicate Admin","email":"another@mpp.local","password":"123","kode_ipp":"2.10.01"}`, 409)
+	s.call("POST", "/api/v1/admin/pegawai", admin, `{"nama":"Operator IPP Lama","email":"existingoperator@mpp.local","password":"123"}`, 201)
+	protector, err := pii.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := s.call("GET", "/api/v1/admin/pegawai", super, "", 200)["data"].([]any)
+	seen := make(map[string]bool)
+	const revealPath = "/api/v1/hash/read"
+	s.call("POST", revealPath, super, `{"hash":"newadmin@mpp.local"}`, 400)
+	s.call("POST", revealPath, super, `{"hash":"h1:`+strings.Repeat("0", 64)+`"}`, 404)
+	for _, item := range list {
+		row := item.(map[string]any)
+		if row["role"] != "admin_ipp" {
+			t.Fatalf("super admin received unexpected role: %v", row["role"])
+		}
+		code, ok := row["kodeIpp"].(string)
+		if !ok {
+			t.Fatalf("missing IPP code in employee response: %+v", row)
+		}
+		if ipp, ok := row["ipp"].(string); !ok || ipp == "" {
+			t.Fatalf("expected IPP name in employee response: %+v", row)
+		}
+		if createdAt, ok := row["createdAt"].(string); !ok || createdAt == "" {
+			t.Fatalf("expected creation timestamp in employee response: %+v", row)
+		}
+		email, ok := row["email"].(string)
+		if !ok || !strings.HasPrefix(email, "h1:") {
+			t.Fatalf("expected email hash for IPP %s", code)
+		}
+		body, _ := json.Marshal(map[string]string{"hash": email})
+		if data := s.call("POST", revealPath, super, string(body), 200)["data"]; data != "" {
+			t.Fatalf("expected empty data for IPP %s", code)
+		}
+		s.call("POST", revealPath, admin, string(body), 404)
+		s.call("POST", revealPath, "", string(body), 401)
+		if value, ok := row["updatedAt"]; !ok || value != nil {
+			t.Fatalf("expected updatedAt to be null in employee response: %+v", row)
+		}
+		seen[code] = true
+	}
+	for _, code := range []string{"2.12.01", "5.02.01", "2.10.01"} {
+		if !seen[code] {
+			t.Errorf("super admin did not receive the admin for IPP %s", code)
+		}
+	}
+
 	result, err := s.serviceLogin(context.Background(), "newadmin@mpp.local", "123", "new-admin-test")
 	if err != nil || result.User.Role != id.AdminIPP || result.User.KodeIPP == nil || *result.User.KodeIPP != "2.10.01" {
 		t.Fatalf("new admin login failed: %v", err)
 	}
-	s.call("POST", "/api/v1/admin/pegawai", result.AccessToken, `{"nama":"Operator Baru","email":"newoperator@mpp.local","password":"123"}`, 201)
+	s.call("POST", "/api/v1/admin/pegawai", result.AccessToken, `{"nama":"Operator Baru","email":"newoperator@mpp.local","password":"123","nip":"123456"}`, 201)
+	list = s.call("GET", "/api/v1/admin/pegawai", result.AccessToken, "", 200)["data"].([]any)
+	if len(list) != 1 {
+		t.Fatalf("admin IPP received unexpected employees: %v", list)
+	}
+	row := list[0].(map[string]any)
+	if row["role"] != "operator" || row["kodeIpp"] != "2.10.01" || row["email"] != protector.Hash("email", "newoperator@mpp.local") {
+		t.Fatalf("admin IPP received unexpected employee: %+v", row)
+	}
+	nip, ok := row["nip"].(string)
+	if !ok || !strings.HasPrefix(nip, "enc1:") {
+		t.Fatal("expected encrypted NIP in employee list")
+	}
+	body, _ := json.Marshal(map[string]any{"hash": row["email"]})
+	if got := s.call("POST", revealPath, result.AccessToken, string(body), 200)["data"]; got != "" {
+		t.Fatal("expected empty data for operator hash")
+	}
+	s.call("POST", revealPath, admin, string(body), 404)
+	s.call("POST", revealPath, super, string(body), 404)
 }
 
 func TestShiftNamesAndOverlap(t *testing.T) {
