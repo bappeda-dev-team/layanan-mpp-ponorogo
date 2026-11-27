@@ -6,6 +6,7 @@ import (
 	"mpp-be-consent/internal/catalog/entity"
 	opaque "mpp-be-consent/internal/platform/security/token"
 	"mpp-be-consent/pkg/apperror"
+	"slices"
 	"strings"
 	"time"
 )
@@ -46,15 +47,28 @@ func (s TypeService) List(ctx context.Context, kode string) ([]entity.ServiceTyp
 }
 func (s TypeService) ListWithQuota(ctx context.Context, kode, tanggal string) ([]entity.ServiceType, map[string]int, error) {
 	loc, _ := time.LoadLocation("Asia/Jakarta")
-	if tanggal == "" {
+	filterByDay := tanggal != ""
+	if !filterByDay {
 		tanggal = s.now().In(loc).Format("2006-01-02")
 	}
-	if _, err := time.ParseInLocation("2006-01-02", tanggal, loc); err != nil || len(tanggal) != 10 {
+	date, err := time.ParseInLocation("2006-01-02", tanggal, loc)
+	if err != nil || len(tanggal) != 10 {
 		return nil, nil, apperror.Validation(map[string]string{"tanggal": "Wajib YYYY-MM-DD yang valid"})
 	}
 	items, err := s.List(ctx, kode)
 	if err != nil {
 		return nil, nil, err
+	}
+	if filterByDay {
+		day := int(date.Weekday())
+		if day == 0 {
+			day = 7
+		}
+		items = slices.DeleteFunc(items, func(item entity.ServiceType) bool {
+			return !slices.ContainsFunc(item.Jadwal, func(schedule entity.Schedule) bool {
+				return entity.DayOrder(schedule.Hari) == day
+			})
+		})
 	}
 	used, err := s.Repo.UsedQuota(ctx, kode, tanggal)
 	return items, used, err

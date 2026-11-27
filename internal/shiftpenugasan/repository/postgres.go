@@ -12,7 +12,10 @@ import (
 	"time"
 )
 
-type Repository struct{ DB *sqlx.DB }
+type Repository struct {
+	DB  *sqlx.DB
+	Now func() time.Time
+}
 
 func (r Repository) CreateShift(ctx context.Context, key string, v entity.ShiftInput) (entity.Shift, error) {
 	p, err := dbaccess.RequireAdmin(ctx)
@@ -149,14 +152,25 @@ func (r Repository) ListAssignments(ctx context.Context, date string) (json.RawM
 	if err != nil {
 		return nil, err
 	}
+	now := time.Now()
+	if r.Now != nil {
+		now = r.Now()
+	}
 	var out json.RawMessage
 	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(json_agg(row_to_json(x)),'[]'::json) FROM (
- SELECT n.id,n.pegawai_id,n.loket_id,n.shift_id,p.nama,n.aktif,n.kode_ipp,i.ipp,s.nama AS shift,
+ SELECT n.id,n.pegawai_id,n.loket_id,n.shift_id,p.nama,n.kode_ipp,i.ipp,s.nama AS shift,
+ p.role = 'operator' AND p.aktif AND EXISTS (
+  SELECT 1
+  FROM auth_sessions session
+  JOIN penugasan_operator occurrence ON occurrence.id = session.penugasan_id
+  WHERE session.pegawai_id = n.pegawai_id AND occurrence.mingguan_id = n.id
+    AND session.revoked_at IS NULL AND session.expires_at > $3
+ ) AS is_active,
  ARRAY(SELECT (ARRAY['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'])[d] FROM unnest(n.hari) d ORDER BY d) AS hari,
  l.nomor_loket,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,to_char(s.jam_selesai,'HH24:MI') AS jam_selesai
  FROM penugasan_mingguan n JOIN pegawai p ON p.id=n.pegawai_id JOIN loket l ON l.id=n.loket_id
  JOIN shift s ON s.id=n.shift_id JOIN instansi_perangkat_daerah i ON i.kode_ipp=n.kode_ipp
  WHERE n.kode_ipp=$1 AND ($2='' OR extract(isodow FROM NULLIF($2,'')::date)::int=ANY(n.hari))
- ORDER BY n.id LIMIT 200) x`, *p.KodeIPP, date)
+ ORDER BY n.id LIMIT 200) x`, *p.KodeIPP, date, now)
 	return out, err
 }

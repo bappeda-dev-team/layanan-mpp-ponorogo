@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	id "mpp-be-consent/internal/auth/entity"
@@ -16,7 +17,9 @@ import (
 type Repository interface {
 	CreateEmployee(ctx context.Context, key string, v entity.OperatorInput, hash string) (id.Principal, error)
 	ListEmployees(context.Context, string) (json.RawMessage, error)
-	MatchEmailHash(context.Context, string) error
+	GetEmployee(context.Context, string) (json.RawMessage, error)
+	ReadEmailByHash(context.Context, string) (string, error)
+	DecryptNIP(context.Context, string) (string, error)
 }
 
 type Hasher interface{ Hash(string) (string, error) }
@@ -86,13 +89,28 @@ func (s Service) ListEmployees(ctx context.Context, date string) (json.RawMessag
 	return s.Repo.ListEmployees(ctx, date)
 }
 
-func (s Service) ReadHash(ctx context.Context, hash string) error {
+func (s Service) GetEmployee(ctx context.Context, employeeID string) (json.RawMessage, error) {
+	return s.Repo.GetEmployee(ctx, employeeID)
+}
+
+func (s Service) ReadHash(ctx context.Context, hash string) (string, error) {
 	digest, ok := strings.CutPrefix(hash, "h1:")
 	if !ok || len(digest) != 64 || digest != strings.ToLower(digest) {
-		return apperror.BadRequest("hash tidak valid")
+		return "", apperror.BadRequest("hash tidak valid")
 	}
 	if _, err := hex.DecodeString(digest); err != nil {
-		return apperror.BadRequest("hash tidak valid")
+		return "", apperror.BadRequest("hash tidak valid")
 	}
-	return s.Repo.MatchEmailHash(ctx, hash)
+	return s.Repo.ReadEmailByHash(ctx, hash)
+}
+
+func (s Service) DecryptNIP(ctx context.Context, nip string) (string, error) {
+	encoded, ok := strings.CutPrefix(nip, "enc1:")
+	if !ok || encoded == "" {
+		return "", apperror.BadRequest("Format NIP terenkripsi tidak valid")
+	}
+	if _, err := base64.StdEncoding.DecodeString(encoded); err != nil {
+		return "", apperror.BadRequest("Format NIP terenkripsi tidak valid")
+	}
+	return s.Repo.DecryptNIP(ctx, nip)
 }

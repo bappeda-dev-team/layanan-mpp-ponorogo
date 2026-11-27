@@ -13,6 +13,7 @@ import (
 
 type Protector struct {
 	phone   *encryption.Cipher
+	email   *encryption.Cipher
 	cipher  *encryption.Cipher
 	hashKey []byte
 }
@@ -32,7 +33,11 @@ func New(encoded string) (*Protector, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Protector{cipher: c, phone: phone, hashKey: derive("mpp/identifier/hash/v1")}, nil
+	email, err := encryption.New(derive("mpp/employee-email/encryption/v1"))
+	if err != nil {
+		return nil, err
+	}
+	return &Protector{cipher: c, phone: phone, email: email, hashKey: derive("mpp/identifier/hash/v1")}, nil
 }
 
 func (p *Protector) Hash(kind, value string) string {
@@ -74,5 +79,26 @@ func (p *Protector) DecryptPhone(id, value string) (string, error) {
 		return "", errors.New("invalid encrypted phone")
 	}
 	out, err := p.phone.Open(b, []byte("user-phone:"+id))
+	return string(out), err
+}
+
+func (p *Protector) EncryptEmployeeEmail(id, value string) (string, error) {
+	b, err := p.email.Seal([]byte(value), []byte("employee-email:"+id))
+	if err != nil {
+		return "", err
+	}
+	return "enc1:" + base64.StdEncoding.EncodeToString(b), nil
+}
+
+func (p *Protector) DecryptEmployeeEmail(id, value string) (string, error) {
+	encoded, ok := strings.CutPrefix(value, "enc1:")
+	if !ok {
+		return "", errors.New("invalid encrypted employee email")
+	}
+	b, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return "", errors.New("invalid encrypted employee email")
+	}
+	out, err := p.email.Open(b, []byte("employee-email:"+id))
 	return string(out), err
 }

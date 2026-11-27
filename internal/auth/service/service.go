@@ -80,6 +80,7 @@ func (s Service) Login(ctx context.Context, email, password, client, captchaID, 
 	if ttl <= 0 {
 		ttl = 12 * time.Hour
 	}
+	account.Email = email
 	out, err = s.Repo.StartSession(ctx, account, id, hashing.Digest(token), now, now.Add(ttl), func(commitCtx context.Context) error { return guard.Success(commitCtx, now) })
 	if err != nil {
 		cleanup, cancel := context.WithTimeout(context.Background(), time.Second)

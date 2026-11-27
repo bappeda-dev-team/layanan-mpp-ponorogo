@@ -125,6 +125,23 @@ func (r Repository) StartSession(ctx context.Context, checked entity.Account, id
 	if err != nil {
 		return out, err
 	}
+	if a.Role == entity.AdminIPP || a.Role == entity.Operator {
+		protector, err := pii.Load()
+		if err != nil {
+			return out, err
+		}
+		encrypted, err := protector.EncryptEmployeeEmail(a.ID, checked.Email)
+		if err != nil {
+			return out, err
+		}
+		_, err = tx.ExecContext(ctx, `
+			UPDATE pegawai SET email_encrypted = $1
+			WHERE id = $2 AND email = $3 AND email_encrypted IS NULL
+		`, encrypted, a.ID, protector.Hash("email", checked.Email))
+		if err != nil {
+			return out, err
+		}
+	}
 	if beforeCommit == nil {
 		return out, apperror.Unavailable("Layanan autentikasi sementara tidak tersedia, silakan coba lagi")
 	}

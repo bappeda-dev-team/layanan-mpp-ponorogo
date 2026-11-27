@@ -57,6 +57,7 @@ Login dibatasi per IP+email: salah password ke-3 memicu 429 dan jeda 5 menit. Ti
 - POST /admin/shift: nama, jam_mulai, jam_selesai (HH:MM). Jam sama ditolak; shift lintas tengah malam didukung.
 - POST /admin/penugasan: pegawai_id, loket_id, shift_id, hari berupa array nama hari (contoh `["Senin","Rabu"]`), tanpa tanggal. Semua harus aktif dan milik IPP sendiri. Pegawai harus Operator. Penugasan menyimpan aturan mingguan. Saat login, sistem membuat occurrence bertanggal (Asia/Jakarta) untuk absensi minggu tersebut. Jam shift yang melewati tengah malam berakhir tanggal berikutnya.
 - GET list endpoint yang sama; GET /admin/absensi dan GET /admin/penugasan menerima tanggal opsional. Maksimal 200 row per request; filter tanggal penugasan memilih hari dalam minggu. Belum ada UI/export laporan.
+- `GET /admin/penugasan` mengembalikan `isActive: true` jika operator memiliki sesi login yang masih berlaku untuk penugasan tersebut. Sebelum login, setelah logout, atau saat sesi kedaluwarsa, nilainya `false`.
 
 Assignment mengunci row pegawai lalu loket, mengecek overlap, lalu insert satu transaksi. Dua penugasan berbarengan yang berebut pegawai/loket tidak dapat lolos bersamaan melalui API. Rentang waktu [mulai, selesai): dua shift yang berbatasan tepat di akhir/awal boleh berdampingan. Scope juga dijamin composite foreign keys. Belum ada endpoint pemindahan/cancel penugasan atau perubahan master pegawai/shift; tahap ini mencakup add/list yang diperlukan alur login.
 

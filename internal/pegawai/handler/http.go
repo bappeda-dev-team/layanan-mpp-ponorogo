@@ -21,6 +21,14 @@ func (h Handler) Register(r *gin.Engine) {
 		}
 		apiresponse.Write(c, 200, "Success get pegawai", out)
 	})
+	r.GET("/api/v1/admin/pegawai/:id", httpserver.Managers(), func(c *gin.Context) {
+		out, err := h.Service.GetEmployee(c.Request.Context(), c.Param("id"))
+		if err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		apiresponse.Write(c, 200, "Success", out)
+	})
 	r.POST("/api/v1/hash/read", httpserver.Managers(), func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		var req struct {
@@ -29,11 +37,27 @@ func (h Handler) Register(r *gin.Engine) {
 		if !httpinput.Bind(c, &req) {
 			return
 		}
-		if err := h.Service.ReadHash(c.Request.Context(), req.Hash); err != nil {
+		email, err := h.Service.ReadHash(c.Request.Context(), req.Hash)
+		if err != nil {
 			apiresponse.Fail(c, err)
 			return
 		}
-		apiresponse.Write(c, 200, "Success match hash", "")
+		apiresponse.Write(c, 200, "Success", email)
+	})
+	r.POST("/api/v1/decrypt", httpserver.Managers(), func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		var req struct {
+			NIP string `json:"nip"`
+		}
+		if !httpinput.Bind(c, &req) {
+			return
+		}
+		nip, err := h.Service.DecryptNIP(c.Request.Context(), req.NIP)
+		if err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		apiresponse.Write(c, 200, "Success", nip)
 	})
 	r.POST("/api/v1/admin/pegawai", httpserver.Managers(), func(c *gin.Context) {
 		var req entity.OperatorInput

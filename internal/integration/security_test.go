@@ -112,7 +112,7 @@ func setup(t *testing.T) *suite {
 	ch.WorkflowHandler{Service: ca.WorkflowService{Repo: s.catalog, Now: clock}}.Register(s.r)
 	pegawaiHandler.Handler{Service: pegawaiService.Service{Repo: pegawaiRepo.Repository{DB: db}, Passwords: password.Hasher{Cost: 4}}}.Register(s.r)
 	loketHandler.Handler{Service: loketService.Service{Repo: loketRepo.Repository{DB: db}}}.Register(s.r)
-	shiftpenugasanHandler.Handler{Service: shiftpenugasanService.Service{Repo: shiftpenugasanRepo.Repository{DB: db}}}.Register(s.r)
+	shiftpenugasanHandler.Handler{Service: shiftpenugasanService.Service{Repo: shiftpenugasanRepo.Repository{DB: db, Now: clock}}}.Register(s.r)
 	absensiHandler.Handler{Service: absensiService.Service{Repo: absensiRepo.Repository{DB: db}}}.Register(s.r)
 	return s
 }
@@ -240,11 +240,31 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	if len(assignment) != 6 || assignment["nama"] != "Operator Dummy" || fmt.Sprint(assignment["hari"]) != "[Senin]" || assignment["shift"] != "Pagi" {
 		t.Fatal("unexpected assignment response", assignment)
 	}
+	assertAssignmentActive := func(want bool) {
+		t.Helper()
+		list := s.call("GET", "/api/v1/admin/penugasan", admin, "", 200)["data"].([]any)
+		if len(list) != 1 {
+			t.Fatal("expected one assignment")
+		}
+		row := list[0].(map[string]any)
+		if _, exists := row["aktif"]; exists || row["isActive"] != want {
+			t.Fatalf("expected isActive=%t, got %v", want, row)
+		}
+	}
+	assertAssignmentActive(false)
+	detail := record(s.call("GET", "/api/v1/admin/pegawai/"+operator.ID, admin, "", 200))
+	if detail["statusPenugasan"] != "active" {
+		t.Fatal("employee detail should indicate an active assignment")
+	}
+	if _, exists := detail["penugasanAktif"]; exists {
+		t.Fatal("employee detail should omit assignment records")
+	}
 
 	s.call("POST", "/api/v1/admin/penugasan", admin, payload, 409)
 	s.call("POST", "/api/v1/auth/login", "", string(b), 403)
 	s.now = s.now.Add(time.Second)
 	token := s.login(operator)
+	assertAssignmentActive(true)
 	var occurrenceID string
 	if err := s.db.Get(&occurrenceID, "SELECT id FROM penugasan_operator WHERE pegawai_id=$1", operator.ID); err != nil {
 		t.Fatal(err)
@@ -266,6 +286,7 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	}
 	s.now = s.now.Add(5 * time.Minute)
 	s.call("POST", "/api/v1/auth/logout", token2, `{}`, 200)
+	assertAssignmentActive(false)
 	s.call("GET", "/api/v1/auth/me", token2, "", 401)
 	s.now = s.now.Add(5 * time.Minute)
 	token = s.login(operator)
@@ -286,6 +307,8 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	}
 	s.now = s.now.Add(13 * time.Hour)
 	s.call("GET", "/api/v1/auth/me", forgot, "", 401)
+	admin = s.login(s.admin)
+	assertAssignmentActive(false)
 	if err := s.db.Get(&left, "SELECT jam_pulang FROM absensi WHERE penugasan_id=$1", occurrenceID); err != nil || left != nil {
 		t.Fatal("expiry fabricated departure")
 	}
@@ -639,6 +662,11 @@ func TestSuperAdminCreatesOnlyAdminIPP(t *testing.T) {
 		if row["role"] != "admin_ipp" {
 			t.Fatalf("super admin received unexpected role: %v", row["role"])
 		}
+		adminDetailPath := "/api/v1/admin/pegawai/" + row["id"].(string)
+		adminDetail := record(s.call("GET", adminDetailPath, super, "", 200))
+		if _, exists := adminDetail["statusPenugasan"]; exists {
+			t.Fatal("assignment status should only appear for operators")
+		}
 		code, ok := row["kodeIpp"].(string)
 		if !ok {
 			t.Fatalf("missing IPP code in employee response: %+v", row)
@@ -654,8 +682,17 @@ func TestSuperAdminCreatesOnlyAdminIPP(t *testing.T) {
 			t.Fatalf("expected email hash for IPP %s", code)
 		}
 		body, _ := json.Marshal(map[string]string{"hash": email})
-		if data := s.call("POST", revealPath, super, string(body), 200)["data"]; data != "" {
-			t.Fatalf("expected empty data for IPP %s", code)
+		switch code {
+		case "2.12.01":
+			if got := s.call("POST", revealPath, super, string(body), 200)["data"]; got != s.admin.Email {
+				t.Fatal("expected email restored on login")
+			}
+		case "5.02.01":
+			s.call("POST", revealPath, super, string(body), 409)
+		case "2.10.01":
+			if got := s.call("POST", revealPath, super, string(body), 200)["data"]; got != "newadmin@mpp.local" {
+				t.Fatal("expected email saved on employee creation")
+			}
 		}
 		s.call("POST", revealPath, admin, string(body), 404)
 		s.call("POST", revealPath, "", string(body), 401)
@@ -683,16 +720,36 @@ func TestSuperAdminCreatesOnlyAdminIPP(t *testing.T) {
 	if row["role"] != "operator" || row["kodeIpp"] != "2.10.01" || row["email"] != protector.Hash("email", "newoperator@mpp.local") {
 		t.Fatalf("admin IPP received unexpected employee: %+v", row)
 	}
+	detailPath := "/api/v1/admin/pegawai/" + row["id"].(string)
+	detail := record(s.call("GET", detailPath, result.AccessToken, "", 200))
+	if detail["id"] != row["id"] || detail["email"] != row["email"] || detail["nip"] != row["nip"] {
+		t.Fatal("employee detail differs from the list")
+	}
+	if detail["statusPenugasan"] != "nonactive" {
+		t.Fatal("employee detail should indicate no active assignment")
+	}
+	s.call("GET", detailPath, admin, "", 404)
+	s.call("GET", detailPath, "", "", 401)
 	nip, ok := row["nip"].(string)
 	if !ok || !strings.HasPrefix(nip, "enc1:") {
 		t.Fatal("expected encrypted NIP in employee list")
 	}
 	body, _ := json.Marshal(map[string]any{"hash": row["email"]})
-	if got := s.call("POST", revealPath, result.AccessToken, string(body), 200)["data"]; got != "" {
-		t.Fatal("expected empty data for operator hash")
+	if got := s.call("POST", revealPath, result.AccessToken, string(body), 200)["data"]; got != "newoperator@mpp.local" {
+		t.Fatal("expected email for operator hash")
 	}
 	s.call("POST", revealPath, admin, string(body), 404)
 	s.call("POST", revealPath, super, string(body), 404)
+	const decryptPath = "/api/v1/decrypt"
+	nipBody, _ := json.Marshal(map[string]string{"nip": nip})
+	response := s.call("POST", decryptPath, result.AccessToken, string(nipBody), 200)
+	if response["data"] != "123456" || response["message"] != "Success" {
+		t.Fatal("expected decrypted NIP and success message")
+	}
+	s.call("POST", decryptPath, admin, string(nipBody), 404)
+	s.call("POST", decryptPath, super, string(nipBody), 404)
+	s.call("POST", decryptPath, "", string(nipBody), 401)
+	s.call("POST", decryptPath, result.AccessToken, `{"nip":"123456"}`, 400)
 }
 
 func TestShiftNamesAndOverlap(t *testing.T) {

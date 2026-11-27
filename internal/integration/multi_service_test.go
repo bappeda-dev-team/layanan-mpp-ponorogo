@@ -62,3 +62,25 @@ func TestMultiLayananQuotaPerJenisAfterSuccess(t *testing.T) {
 	verify("2.12.01", "multi-a", 0, 2)
 	verify("5.02.01", "multi-b", 0, 1)
 }
+
+func TestServiceTypesFilterByScheduledDay(t *testing.T) {
+	s := setup(t)
+	_, err := s.db.Exec(`INSERT INTO jenis_layanan(id,kode_ipp,kode_gerai,jenis_layanan,kuota,status,status_verifikasi) VALUES
+		('filter-mon','2.12.01','G01','Jenis Senin',2,'aktif','approved'),
+		('filter-tue','2.12.01','G01','Jenis Selasa',2,'aktif','approved');
+		INSERT INTO jadwal_jenis_layanan(jenis_id,hari,jam_buka,jam_tutup) VALUES
+		('filter-mon','Senin','08:00','15:00'),('filter-tue','Selasa','08:00','15:00');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const list = "/api/v1/ipp/2.12.01/jenis-layanan"
+	if all := s.call("GET", list, "", "", 200)["data"].([]any); len(all) != 2 {
+		t.Fatal("expected all service types without a date filter", all)
+	}
+	if tuesday := s.call("GET", list+"?tanggal=2026-11-17", "", "", 200)["data"].([]any); len(tuesday) != 1 || tuesday[0].(map[string]any)["id"] != "filter-tue" {
+		t.Fatal("expected only services scheduled on Tuesday", tuesday)
+	}
+	if closed := s.call("GET", list+"?tanggal=2026-11-18", "", "", 200)["data"].([]any); len(closed) != 0 {
+		t.Fatal("expected no service types on Wednesday", closed)
+	}
+}
