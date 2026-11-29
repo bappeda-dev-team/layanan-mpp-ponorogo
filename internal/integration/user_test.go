@@ -81,7 +81,10 @@ func TestPublicUserRegistrationLoginAndHistory(t *testing.T) {
 	if kind["kuotaTerpakai"] != float64(2) {
 		t.Fatal("user/guest quota not shared")
 	}
-	s.call("POST", "/api/v1/pendaftaran/batal", "", raw(map[string]any{"barcode_token": mine["barcodeToken"]}), 200)
+	cancelBody := raw(map[string]any{"manual_code": mine["manualCode"]})
+	s.call("POST", "/api/v1/pendaftaran/batal", "", cancelBody, 401)
+	s.call("POST", "/api/v1/pendaftaran/batal", other, cancelBody, 404)
+	s.call("POST", "/api/v1/pendaftaran/batal", token, cancelBody, 200)
 	history = s.call("GET", "/api/v1/user/riwayat", token, "", 200)["data"].([]any)
 	if history[0].(map[string]any)["status"] != "canceled" {
 		t.Fatal("history status stale")

@@ -1614,7 +1614,8 @@
                 "exec": [
                   "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                   "if(pm.response.code<300)pm.environment.set('pendaftaran_id',pm.response.json().data.id);",
-                  "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);"
+                  "if(pm.response.code<300)pm.environment.set('barcode_token',pm.response.json().data.barcodeToken);",
+                  "if(pm.response.code<300)pm.environment.set('manual_code',pm.response.json().data.manualCode);"
                 ]
               }
             }
@@ -1662,7 +1663,10 @@
             "method": "POST",
             "url": "{{base_url}}/api/v1/pendaftaran/batal",
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {"key": "token", "value": "{{super_token}}", "type": "string"}
+              ]
             },
             "header": [
               {
@@ -1672,7 +1676,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"barcode_token\": \"{{barcode_token}}\"\n}",
+              "raw": "{\n  \"manual_code\": \"{{manual_code}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

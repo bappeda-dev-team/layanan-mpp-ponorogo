@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	identity "mpp-be-consent/internal/auth/entity"
 	"mpp-be-consent/internal/registration/entity"
 	"testing"
 	"time"
@@ -46,7 +47,7 @@ func TestCreateValidationAndSnapshot(t *testing.T) {
 	}
 }
 
-func (m *memory) Cancel(context.Context, string) (entity.Registration, error) {
+func (m *memory) Cancel(context.Context, string, identity.Principal) (entity.Registration, error) {
 	return entity.Registration{}, ErrNotFound
 }
 

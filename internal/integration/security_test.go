@@ -1088,15 +1088,15 @@ func TestSchedulesAvailabilityHolidaysAndQuota(t *testing.T) {
 		t.Fatal("multi-service consumed incorrect quota", detail)
 	}
 	s.call("POST", "/api/v1/pendaftaran", "", booking, 409)
-	cancelBody := fmt.Sprintf(`{"barcode_token":%q}`, token)
-	s.call("POST", "/api/v1/pendaftaran/batal", "", `{"barcode_token":"bad"}`, 400)
+	cancelBody := fmt.Sprintf(`{"manual_code":%q}`, made["manualCode"])
+	s.call("POST", "/api/v1/pendaftaran/batal", admin, `{"manual_code":"bad"}`, 400)
 	for i := 0; i < 2; i++ {
-		out := record(s.call("POST", "/api/v1/pendaftaran/batal", "", cancelBody, 200))
+		out := record(s.call("POST", "/api/v1/pendaftaran/batal", admin, cancelBody, 200))
 		if out["status"] != "canceled" {
 			t.Fatal("cancel status missing")
 		}
 	}
-	scan := record(s.call("POST", "/api/v1/barcode/scan", "", cancelBody, 200))
+	scan := record(s.call("POST", "/api/v1/barcode/scan", "", fmt.Sprintf(`{"barcode_token":%q}`, token), 200))
 	if scan["status"] != "canceled" {
 		t.Fatal("canceled snapshot changed by scan")
 	}

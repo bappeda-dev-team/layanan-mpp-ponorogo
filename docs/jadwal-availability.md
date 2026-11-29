@@ -13,7 +13,7 @@ Implementasi berada di `internal/jadwal`, `internal/harilibur`, dan penguatan tr
 | PUT | `/api/v1/admin/hari-libur/{id}` | Super Admin |
 | DELETE | `/api/v1/admin/hari-libur/{id}` | Super Admin, soft-delete |
 | POST | `/api/v1/pendaftaran` | Publik; memvalidasi dan mengambil kuota |
-| POST | `/api/v1/pendaftaran/batal` | Pemilik token barcode |
+| POST | `/api/v1/pendaftaran/batal` | Pemilik pendaftaran atau petugas yang berwenang |
 
 Daftar jenis mengembalikan `data[]` dengan `kuota`, `kuotaTerpakai`, dan `sisaKuota` per jenis. Gunakan `tanggal` dalam format YYYY-MM-DD untuk melihat slot pada tanggal kunjungan. Defaultnya hari ini di Asia/Jakarta.
 
@@ -47,14 +47,15 @@ Perubahan hari libur mengunci master IPP yang sama dengan transaksi pendaftaran.
 
 ```http
 POST /api/v1/pendaftaran/batal
+Authorization: Bearer ACCESS_TOKEN
 Content-Type: application/json
 ```
 
 ```json
-{"barcode_token":"TOKEN_BARCODE_DARI_PENDAFTARAN"}
+{"manual_code":"KODE_MANUAL_DARI_PENDAFTARAN"}
 ```
 
-Token barcode bertindak sebagai bukti kepemilikan, seperti endpoint scan yang sudah ada. Tidak menerima ID pendaftaran saja. Pembatalan mengubah status menjadi canceled dan memperbarui snapshot. Mengulang pembatalan tidak mengembalikan kuota dua kali. Scan tetap read-only dan dapat menampilkan data canceled. Token invalid 400; token tidak ditemukan 404. Tidak ada antrean/check-in baru pada perubahan ini.
+Pemilik akun dapat membatalkan pendaftarannya sendiri. Petugas IPP dapat membatalkan jika seluruh layanan berada di IPP-nya. Super Admin dapat membatalkan lintas IPP. Pembatalan mengubah status menjadi `canceled`, memperbarui snapshot, dan mengembalikan kuota. Request berulang tetap aman. Kode tidak valid menghasilkan 400. Pendaftaran yang tidak ditemukan dalam cakupan token menghasilkan 404.
 
 ## Database dan aktivasi
 

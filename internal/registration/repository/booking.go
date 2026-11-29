@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"github.com/jmoiron/sqlx"
+	id "mpp-be-consent/internal/auth/entity"
 	availability "mpp-be-consent/internal/jadwal/repository"
 	"mpp-be-consent/internal/registration/entity"
 	"mpp-be-consent/internal/registration/service"
@@ -21,11 +23,14 @@ func (r Repository) Save(ctx context.Context, v entity.Stored) error {
 	if len(v.Selected) == 0 {
 		return apperror.BadRequest("Layanan wajib dipilih")
 	}
-	tx, err := r.DB.BeginTxx(ctx, nil)
+	tx, err := r.DB.BeginTxx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if err := rejectDuplicateApplicant(ctx, tx, snapshot.Pemohon); err != nil {
+		return err
+	}
 	ipps := map[string]bool{}
 	kinds := map[string]entity.Service{}
 	services := append([]entity.Service(nil), v.Selected...)
@@ -105,7 +110,44 @@ func (r Repository) Save(ctx context.Context, v entity.Stored) error {
 	}
 	return tx.Commit()
 }
-func (r Repository) Cancel(ctx context.Context, hash string) (entity.Registration, error) {
+
+func rejectDuplicateApplicant(ctx context.Context, tx *sqlx.Tx, applicant entity.Applicant) error {
+	if applicant.Nama == "" || applicant.Email == "" || applicant.NIK == "" || applicant.NomorTelepon == "" {
+		return nil
+	}
+	args := []any{applicant.Nama, applicant.Email, applicant.NIK, applicant.NomorTelepon}
+	// Serialize matching applicants across IPPs before checking for previous registrations.
+	if _, err := tx.ExecContext(ctx, `
+		SELECT pg_advisory_xact_lock(hashtextextended(
+			jsonb_build_array('pendaftaran-pemohon'::text, lower(btrim($1)), lower(btrim($2)), $3::text, $4::text)::text,
+			0
+		))
+	`, args...); err != nil {
+		return err
+	}
+	var previousDate string
+	err := tx.GetContext(ctx, &previousDate, `
+		SELECT COALESCE(to_char(tanggal_kunjungan, 'YYYY-MM-DD'),
+			NULLIF(snapshot->>'tanggal_kunjungan', ''),
+			to_char(created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD'))
+		FROM pendaftaran
+		WHERE lower(btrim(snapshot#>>'{pemohon,nama}')) = lower(btrim($1))
+		  AND lower(btrim(snapshot#>>'{pemohon,email}')) = lower(btrim($2))
+		  AND snapshot#>>'{pemohon,nik}' = $3
+		  AND snapshot#>>'{pemohon,nomor_telepon}' = $4
+		ORDER BY created_at DESC, id DESC
+		LIMIT 1
+	`, args...)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return apperror.Conflict("Anda sudah melakukan pendaftaran sebelumnya di tanggal " + previousDate)
+}
+
+func (r Repository) Cancel(ctx context.Context, code string, actor id.Principal) (entity.Registration, error) {
 	var out entity.Registration
 	tx, err := r.DB.BeginTxx(ctx, nil)
 	if err != nil {
@@ -114,7 +156,20 @@ func (r Repository) Cancel(ctx context.Context, hash string) (entity.Registratio
 	defer tx.Rollback()
 	var raw []byte
 	var key, status string
-	err = tx.QueryRowContext(ctx, "SELECT id,status,snapshot FROM pendaftaran WHERE token_hash=$1 FOR UPDATE", hash).Scan(&key, &status, &raw)
+	err = tx.QueryRowContext(ctx, `
+		SELECT id, status, snapshot
+		FROM pendaftaran
+		WHERE manual_code = $1 AND (
+			$2 = 'super_admin'
+			OR ($2 = 'masyarakat' AND user_id = $3)
+			OR ($2 IN ('admin_ipp', 'operator') AND $4::text <> ''
+				AND snapshot->'layanan' @> jsonb_build_array(jsonb_build_object('kode_ipp', $4::text))
+				AND NOT EXISTS (
+					SELECT 1 FROM jsonb_array_elements(snapshot->'layanan') AS layanan
+					WHERE layanan->>'kode_ipp' IS DISTINCT FROM $4
+				))
+		)
+		FOR UPDATE`, code, actor.Role, actor.ID, actor.KodeIPP).Scan(&key, &status, &raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, service.ErrNotFound
 	}

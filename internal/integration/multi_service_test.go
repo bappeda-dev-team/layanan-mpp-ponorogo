@@ -58,7 +58,7 @@ func TestMultiLayananQuotaPerJenisAfterSuccess(t *testing.T) {
 	// A later all-or-nothing booking cannot consume A's slot while B is full.
 	s.call("POST", "/api/v1/pendaftaran", "", body, 409)
 	verify("2.12.01", "multi-a", 1, 1)
-	s.call("POST", "/api/v1/pendaftaran/batal", "", fmt.Sprintf(`{"barcode_token":%q}`, made["barcodeToken"]), 200)
+	s.call("POST", "/api/v1/pendaftaran/batal", s.login(s.super), fmt.Sprintf(`{"manual_code":%q}`, made["manualCode"]), 200)
 	verify("2.12.01", "multi-a", 0, 2)
 	verify("5.02.01", "multi-b", 0, 1)
 }
@@ -82,5 +82,43 @@ func TestServiceTypesFilterByScheduledDay(t *testing.T) {
 	}
 	if closed := s.call("GET", list+"?tanggal=2026-11-18", "", "", 200)["data"].([]any); len(closed) != 0 {
 		t.Fatal("expected no service types on Wednesday", closed)
+	}
+}
+
+func TestRegistrationRejectsDuplicateCompleteApplicant(t *testing.T) {
+	s := setup(t)
+	_, err := s.db.Exec(`
+		INSERT INTO jenis_layanan(id,kode_ipp,kode_gerai,jenis_layanan,kuota,status,status_verifikasi)
+		VALUES ('duplicate-kind','2.12.01','G01','Uji Duplikat',3,'aktif','approved');
+		INSERT INTO jadwal_jenis_layanan(jenis_id,hari,jam_buka,jam_tutup)
+		VALUES ('duplicate-kind','Senin','08:00','15:00');
+		INSERT INTO layanan(id,jenis_id,layanan,deskripsi)
+		VALUES ('duplicate-service','duplicate-kind','Uji Duplikat','Test');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "/api/v1/pendaftaran"
+	body := `{"pemohon":{"nama":"Pemohon Uji","alamat":"Alamat Uji","email":"pemohon@example.com","nik":"0000000000000001","jenis_kelamin":"L","tempat_lahir":"Madiun","tanggal_lahir":"1998-04-07","nomor_telepon":"081234567890"},"tanggal_kunjungan":"2026-11-23","layanan_ids":["duplicate-service"]}`
+	made := record(s.call("POST", path, "", body, 201))
+
+	next := strings.Replace(body, "2026-11-23", "2026-11-30", 1)
+	out := s.call("POST", path, "", next, 409)
+	if out["message"] != "Anda sudah melakukan pendaftaran sebelumnya di tanggal 2026-11-23" {
+		t.Fatal("expected previous visit date in duplicate response", out)
+	}
+	s.call("POST", path, "", strings.Replace(next, "081234567890", "081234567891", 1), 201)
+	const cancel = path + "/batal"
+	cancelBody := fmt.Sprintf(`{"manual_code":%q}`, made["manualCode"])
+	s.call("POST", cancel, "", cancelBody, 401)
+	s.call("POST", cancel, s.login(s.other), cancelBody, 404)
+	admin := s.login(s.admin)
+	for range 2 {
+		if canceled := record(s.call("POST", cancel, admin, cancelBody, 200)); canceled["status"] != "canceled" {
+			t.Fatal("expected canceled registration", canceled)
+		}
+	}
+	list := s.call("GET", "/api/v1/ipp/2.12.01/jenis-layanan?tanggal=2026-11-23", "", "", 200)["data"].([]any)
+	if len(list) != 1 || list[0].(map[string]any)["kuotaTerpakai"] != float64(0) {
+		t.Fatal("expected cancellation to release the quota", list)
 	}
 }

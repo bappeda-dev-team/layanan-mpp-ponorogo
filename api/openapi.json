@@ -4288,8 +4288,12 @@
           "Pendaftaran"
         ],
         "summary": "Batalkan pendaftaran dan kembalikan kuota",
-        "description": "Kepemilikan token barcode diperlukan. Idempotent: pembatalan berulang tidak mengembalikan kuota dua kali. Scan tetap hanya membaca data termasuk status canceled.",
-        "security": [],
+        "description": "Gunakan kode manual dengan Bearer token pemilik pendaftaran, petugas dari IPP yang mencakup seluruh layanan, atau Super Admin. Pembatalan berulang tidak mengembalikan kuota dua kali.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -6025,14 +6029,14 @@
       "CancelRegistrationInput": {
         "type": "object",
         "required": [
-          "barcode_token"
+          "manual_code"
         ],
         "additionalProperties": false,
         "properties": {
-          "barcode_token": {
+          "manual_code": {
             "type": "string",
-            "minLength": 48,
-            "maxLength": 48
+            "minLength": 8,
+            "maxLength": 8
           }
         }
       },

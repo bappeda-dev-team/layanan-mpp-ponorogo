@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
+	identity "mpp-be-consent/internal/auth/entity"
 	"mpp-be-consent/internal/platform/httpserver"
 	"mpp-be-consent/internal/registration/entity"
 	"mpp-be-consent/internal/registration/service"
@@ -130,6 +131,6 @@ func TestServicesByTypeAliases(t *testing.T) {
 	}
 }
 
-func (stub) Cancel(context.Context, string) (entity.Registration, error) {
+func (stub) Cancel(context.Context, string, identity.Principal) (entity.Registration, error) {
 	return entity.Registration{}, service.ErrNotFound
 }

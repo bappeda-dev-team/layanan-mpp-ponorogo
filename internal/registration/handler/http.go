@@ -45,12 +45,12 @@ func (h Handler) Register(r *gin.Engine) {
 	})
 	v.POST("/pendaftaran/batal", func(c *gin.Context) {
 		var req struct {
-			Token string `json:"barcode_token"`
+			ManualCode string `json:"manual_code"`
 		}
 		if !httpinput.Bind(c, &req) {
 			return
 		}
-		out, err := h.Service.Cancel(c.Request.Context(), req.Token)
+		out, err := h.Service.Cancel(c.Request.Context(), req.ManualCode)
 		if err != nil {
 			failure(c, err)
 			return

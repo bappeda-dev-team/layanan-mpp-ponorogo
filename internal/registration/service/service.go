@@ -22,7 +22,7 @@ type Repository interface {
 	Save(context.Context, entity.Stored) error
 	Find(context.Context, string) (entity.Registration, error)
 	FindByManualCode(context.Context, string, string) (entity.Registration, error)
-	Cancel(context.Context, string) (entity.Registration, error)
+	Cancel(context.Context, string, identity.Principal) (entity.Registration, error)
 }
 type Service struct {
 	Repo Repository
@@ -116,11 +116,16 @@ func (s Service) ScanManual(ctx context.Context, input string) (entity.Registrat
 	return s.Repo.FindByManualCode(ctx, code, scope)
 }
 
-func (s Service) Cancel(ctx context.Context, token string) (entity.Registration, error) {
-	if len(token) != 48 || strings.Trim(token, "0123456789abcdef") != "" {
-		return entity.Registration{}, ErrInvalid
+func (s Service) Cancel(ctx context.Context, input string) (entity.Registration, error) {
+	actor, ok := identity.FromContext(ctx)
+	if !ok {
+		return entity.Registration{}, apperror.Unauthorized("Login diperlukan untuk membatalkan pendaftaran")
 	}
-	return s.Repo.Cancel(ctx, Hash(token))
+	code := strings.ToUpper(strings.TrimSpace(input))
+	if !validManualCode(code) {
+		return entity.Registration{}, apperror.BadRequest("Kode manual harus berisi 8 karakter kombinasi huruf dan angka")
+	}
+	return s.Repo.Cancel(ctx, code, actor)
 }
 
 var phoneNumber = regexp.MustCompile(`^\+?[0-9]{8,15}$`)
