@@ -37,6 +37,7 @@ import (
 	"mpp-be-consent/internal/registration/handler"
 	"mpp-be-consent/internal/registration/repository"
 	"mpp-be-consent/internal/registration/service"
+	"mpp-be-consent/internal/role"
 	shiftpenugasanHandler "mpp-be-consent/internal/shiftpenugasan/handler"
 	shiftpenugasanRepo "mpp-be-consent/internal/shiftpenugasan/repository"
 	shiftpenugasanService "mpp-be-consent/internal/shiftpenugasan/service"
@@ -136,6 +137,7 @@ func Run() {
 	hariliburHandler.Handler{Service: hariliburService.Service{Repo: hariliburRepo.Repository{DB: db}}}.Register(r)
 
 	pegawaiHandler.Handler{Service: pegawaiService.Service{Repo: pegawaiRepo.Repository{DB: db}, Passwords: password.Hasher{}}}.Register(r)
+	role.Handler{Repo: role.Repository{DB: db}}.Register(r)
 	loketHandler.Handler{Service: loketService.Service{Repo: loketRepo.Repository{DB: db}}}.Register(r)
 	shiftpenugasanHandler.Handler{Service: shiftpenugasanService.Service{Repo: shiftpenugasanRepo.Repository{DB: db}}}.Register(r)
 	absensiHandler.Handler{Service: absensiService.Service{Repo: absensiRepo.Repository{DB: db}}}.Register(r)

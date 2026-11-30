@@ -15,7 +15,7 @@ type WorkflowHandler struct{ Service service.WorkflowService }
 func (h WorkflowHandler) Register(r *gin.Engine) {
 	v := r.Group("/api/v1")
 	v.GET("/admin/pengajuan/verifikasi", httpserver.Only(id.SuperAdmin), func(c *gin.Context) {
-		out, err := h.Service.PendingVerification(c.Request.Context(), c.Query("kode_ipp"))
+		out, err := h.Service.VerificationList(c.Request.Context(), c.Query("kode_ipp"), c.Query("status"))
 		if err != nil {
 			apiresponse.Fail(c, err)
 			return

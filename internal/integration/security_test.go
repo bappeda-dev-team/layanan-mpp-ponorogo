@@ -46,6 +46,7 @@ import (
 	rh "mpp-be-consent/internal/registration/handler"
 	ri "mpp-be-consent/internal/registration/repository"
 	ra "mpp-be-consent/internal/registration/service"
+	"mpp-be-consent/internal/role"
 	shiftEntity "mpp-be-consent/internal/shiftpenugasan/entity"
 	shiftpenugasanHandler "mpp-be-consent/internal/shiftpenugasan/handler"
 	shiftpenugasanRepo "mpp-be-consent/internal/shiftpenugasan/repository"
@@ -111,6 +112,7 @@ func setup(t *testing.T) *suite {
 	ch.TypeHandler{Service: ca.TypeService{Repo: s.catalog, Now: clock}}.Register(s.r)
 	ch.WorkflowHandler{Service: ca.WorkflowService{Repo: s.catalog, Now: clock}}.Register(s.r)
 	pegawaiHandler.Handler{Service: pegawaiService.Service{Repo: pegawaiRepo.Repository{DB: db}, Passwords: password.Hasher{Cost: 4}}}.Register(s.r)
+	role.Handler{Repo: role.Repository{DB: db}}.Register(s.r)
 	loketHandler.Handler{Service: loketService.Service{Repo: loketRepo.Repository{DB: db}}}.Register(s.r)
 	shiftpenugasanHandler.Handler{Service: shiftpenugasanService.Service{Repo: shiftpenugasanRepo.Repository{DB: db, Now: clock}}}.Register(s.r)
 	absensiHandler.Handler{Service: absensiService.Service{Repo: absensiRepo.Repository{DB: db}}}.Register(s.r)
@@ -1280,4 +1282,27 @@ func (s *suite) redisFailures(value *int) error {
 		*value += n
 	}
 	return nil
+}
+
+func TestRoleCRUD(t *testing.T) {
+	s := setup(t)
+	const roles = "/api/v1/admin/role"
+	const detail = roles + "/auditor"
+	super := s.login(s.super)
+	admin := s.login(s.admin)
+
+	s.call("GET", roles, "", "", 401)
+	s.call("GET", roles, admin, "", 403)
+	s.call("GET", roles, super, "", 200)
+	s.call("POST", roles, admin, `{"kode":"auditor","nama":"Auditor"}`, 403)
+	s.call("POST", roles, super, `{"kode":"auditor","nama":"Auditor"}`, 201)
+	s.call("POST", roles, super, `{"kode":"auditor","nama":"Auditor"}`, 409)
+	s.call("GET", detail, super, "", 404)
+	updated := record(s.call("PUT", detail, super, `{"nama":"Auditor Internal"}`, 200))
+	if updated["kode"] != "auditor" || updated["nama"] != "Auditor Internal" {
+		t.Fatal("unexpected role after update", updated)
+	}
+	s.call("DELETE", roles+"/operator", super, "", 409)
+	s.call("DELETE", detail, super, "", 200)
+	s.call("DELETE", detail, super, "", 404)
 }

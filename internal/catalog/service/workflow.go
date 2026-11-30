@@ -12,7 +12,7 @@ import (
 )
 
 type WorkflowRepository interface {
-	PendingVerification(context.Context, string) (json.RawMessage, error)
+	VerificationList(context.Context, string, string) (json.RawMessage, error)
 	VerifyType(context.Context, string, string, string, time.Time) (json.RawMessage, error)
 	Manage(context.Context) (json.RawMessage, error)
 	Submissions(context.Context) (json.RawMessage, error)
@@ -126,7 +126,7 @@ func (s WorkflowService) VerifyType(ctx context.Context, key, state, note string
 	return s.Repo.VerifyType(ctx, key, state, note, s.now())
 }
 
-func (s WorkflowService) PendingVerification(ctx context.Context, code string) (json.RawMessage, error) {
+func (s WorkflowService) VerificationList(ctx context.Context, code, status string) (json.RawMessage, error) {
 	if _, err := id.Require(ctx, id.SuperAdmin); err != nil {
 		return nil, err
 	}
@@ -134,5 +134,12 @@ func (s WorkflowService) PendingVerification(ctx context.Context, code string) (
 	if len(code) > 100 {
 		return nil, apperror.BadRequest("kode_ipp maksimal 100 byte")
 	}
-	return s.Repo.PendingVerification(ctx, code)
+	switch status {
+	case "":
+		status = "pending"
+	case "draft", "pending", "approved", "rejected":
+	default:
+		return nil, apperror.BadRequest("status harus draft, pending, approved, atau rejected")
+	}
+	return s.Repo.VerificationList(ctx, code, status)
 }

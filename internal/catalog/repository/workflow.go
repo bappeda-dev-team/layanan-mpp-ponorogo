@@ -285,26 +285,36 @@ func (r Repository) VerifyType(ctx context.Context, key, state, note string, now
 	return json.Marshal(map[string]any{"id": key, "status_verifikasi": state, "catatan": note})
 }
 
-func (r Repository) PendingVerification(ctx context.Context, code string) (json.RawMessage, error) {
+func (r Repository) VerificationList(ctx context.Context, code, status string) (json.RawMessage, error) {
 	if _, err := id.Require(ctx, id.SuperAdmin); err != nil {
 		return nil, err
 	}
-	rows, err := r.DB.QueryContext(ctx, `SELECT j.kode_ipp,i.ipp,p.snapshot->'jenis'->>'jenis_layanan',COALESCE((p.snapshot->'jenis'->>'kuota')::integer,j.kuota),p.revision,j.id,p.submitted_at,p.status
- FROM pengajuan_katalog p JOIN jenis_layanan j ON j.id=p.jenis_id JOIN instansi_perangkat_daerah i ON i.kode_ipp=j.kode_ipp
- WHERE p.status='pending' AND p.revision=j.revision AND j.status_verifikasi='pending' AND j.deleted_at IS NULL
- AND ($1='' OR j.kode_ipp=$1) ORDER BY p.submitted_at,p.id`, code)
+	rows, err := r.DB.QueryContext(ctx, `
+		SELECT j.kode_ipp, i.ipp, COALESCE(p.snapshot->'jenis'->>'jenis_layanan', j.jenis_layanan),
+		       COALESCE((p.snapshot->'jenis'->>'kuota')::integer, j.kuota), j.revision, j.id,
+		       p.submitted_at, j.status_verifikasi
+		FROM jenis_layanan j
+		JOIN instansi_perangkat_daerah i ON i.kode_ipp = j.kode_ipp
+		LEFT JOIN pengajuan_katalog p ON p.jenis_id = j.id AND p.revision = j.revision AND p.status = $2
+		WHERE j.status_verifikasi = $2 AND j.deleted_at IS NULL
+		  AND ($1 = '' OR j.kode_ipp = $1)
+		  AND ($2 <> 'pending' OR p.id IS NOT NULL)
+		ORDER BY p.submitted_at NULLS LAST, p.id, j.id`, code, status)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []entity.PendingVerification{}
+	out := []entity.VerificationSummary{}
 	loc, _ := time.LoadLocation("Asia/Jakarta")
 	for rows.Next() {
-		var v entity.PendingVerification
+		var v entity.VerificationSummary
 		if err = rows.Scan(&v.KodeIPP, &v.NamaIPP, &v.JenisLayanan, &v.KuotaHarian, &v.Revision, &v.JenisLayananID, &v.SubmittedAt, &v.Status); err != nil {
 			return nil, err
 		}
-		v.SubmittedAt = v.SubmittedAt.In(loc)
+		if v.SubmittedAt != nil {
+			local := v.SubmittedAt.In(loc)
+			v.SubmittedAt = &local
+		}
 		out = append(out, v)
 	}
 	if err = rows.Err(); err != nil {

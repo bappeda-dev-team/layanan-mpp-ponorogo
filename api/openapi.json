@@ -4338,8 +4338,8 @@
         "tags": [
           "Verifikasi Jenis Layanan"
         ],
-        "summary": "List paket pending untuk verifikasi — Super Admin",
-        "description": "Khusus Super Admin. Ringkasan pengajuan pending revisi terbaru: kodeIpp, namaIpp, jenisLayanan dari snapshot submit, kuotaHarian, revision, jenisLayananId, submittedAt WIB, dan statusVerifikasi. Gunakan jenisLayananId sebagai id pada PUT verifikasi.",
+        "summary": "Daftar jenis layanan berdasarkan status verifikasi",
+        "description": "Khusus Super Admin. Filter berdasarkan status verifikasi saat ini. Default pending menampilkan pengajuan yang siap diverifikasi. submittedAt bernilai null jika revisi saat ini belum memiliki pengajuan.",
         "security": [
           {
             "BearerAuth": []
@@ -4353,11 +4353,21 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["draft", "pending", "approved", "rejected"],
+              "default": "pending"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Daftar paket pending; kosong berupa []",
+            "description": "Daftar jenis layanan sesuai status; kosong berupa []",
             "content": {
               "application/json": {
                 "schema": {
@@ -4371,7 +4381,7 @@
                         "data": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/PendingVerification"
+                            "$ref": "#/components/schemas/VerificationSummary"
                           }
                         }
                       }
@@ -6073,7 +6083,7 @@
         ],
         "description": "Input create tanpa is_aktif. Server menetapkan layanan baru aktif; publikasi tetap menunggu approval paket jenis."
       },
-      "PendingVerification": {
+      "VerificationSummary": {
         "type": "object",
         "required": [
           "kodeIpp",
@@ -6109,12 +6119,16 @@
           },
           "submittedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "statusVerifikasi": {
             "type": "string",
             "enum": [
-              "pending"
+              "draft",
+              "pending",
+              "approved",
+              "rejected"
             ]
           }
         },
