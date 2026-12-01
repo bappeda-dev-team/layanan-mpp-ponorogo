@@ -6289,10 +6289,16 @@
                 {
                   "type": "object",
                   "required": [
+                    "statusVerifikasi",
                     "kuotaTerpakai",
                     "sisaKuota"
                   ],
                   "properties": {
+                    "statusVerifikasi": {
+                      "type": "string",
+                      "enum": ["draft", "pending", "approved", "rejected"],
+                      "example": "approved"
+                    },
                     "kuotaTerpakai": {
                       "type": "integer",
                       "minimum": 0

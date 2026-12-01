@@ -65,6 +65,12 @@ func TestTypeCRUDHTTP(t *testing.T) {
 	if len(nested["data"].([]any)) != len(list["data"].([]any)) || len(camelFilter["data"].([]any)) != len(list["data"].([]any)) {
 		t.Fatal("IPP filter aliases differ")
 	}
+	for _, row := range nested["data"].([]any) {
+		item := row.(map[string]any)
+		if item["id"] == id && item["statusVerifikasi"] != "draft" {
+			t.Fatalf("unexpected verification status: %v", item["statusVerifikasi"])
+		}
+	}
 	found := false
 	for _, row := range list["data"].([]any) {
 		item := row.(map[string]any)

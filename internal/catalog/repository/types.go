@@ -14,13 +14,13 @@ import (
 	"time"
 )
 
-const typeQuery = `SELECT j.id,j.kode_ipp,j.kode_gerai,j.jenis_layanan,j.kuota,j.status,j.catatan,i.ipp,
+const typeQuery = `SELECT j.id,j.kode_ipp,j.kode_gerai,j.jenis_layanan,j.kuota,j.status,j.status_verifikasi,j.catatan,i.ipp,
  (SELECT COALESCE(jsonb_agg(jsonb_build_object('hari',d.hari,'jam_buka',to_char(d.jam_buka,'HH24:MI'),'jam_tutup',to_char(d.jam_tutup,'HH24:MI')) ORDER BY CASE d.hari WHEN 'Senin' THEN 1 WHEN 'Selasa' THEN 2 WHEN 'Rabu' THEN 3 WHEN 'Kamis' THEN 4 WHEN 'Jumat' THEN 5 WHEN 'Sabtu' THEN 6 ELSE 7 END),'[]'::jsonb) FROM jadwal_jenis_layanan d WHERE d.jenis_id=j.id) FROM jenis_layanan j JOIN instansi_perangkat_daerah i ON i.kode_ipp=j.kode_ipp WHERE j.deleted_at IS NULL`
 
 func scanType(row interface{ Scan(...any) error }) (entity.ServiceType, error) {
 	var v entity.ServiceType
 	var b []byte
-	err := row.Scan(&v.ID, &v.KodeIPP, &v.KodeGerai, &v.Nama, &v.Kuota, &v.Status, &v.Catatan, &v.NamaIPP, &b)
+	err := row.Scan(&v.ID, &v.KodeIPP, &v.KodeGerai, &v.Nama, &v.Kuota, &v.Status, &v.StatusVerifikasi, &v.Catatan, &v.NamaIPP, &b)
 	if err == nil {
 		err = json.Unmarshal(b, &v.Jadwal)
 	}

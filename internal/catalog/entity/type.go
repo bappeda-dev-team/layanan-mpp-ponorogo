@@ -3,15 +3,16 @@ package entity
 import "time"
 
 type ServiceType struct {
-	NamaIPP   string     `json:"-"`
-	ID        string     `json:"id"`
-	KodeIPP   string     `json:"kode_ipp"`
-	KodeGerai string     `json:"kode_gerai"`
-	Nama      string     `json:"jenis_layanan"`
-	Kuota     int        `json:"kuota"`
-	Status    string     `json:"status"`
-	Catatan   *string    `json:"catatan"`
-	Jadwal    []Schedule `json:"jadwal"`
+	NamaIPP          string     `json:"-"`
+	ID               string     `json:"id"`
+	KodeIPP          string     `json:"kode_ipp"`
+	KodeGerai        string     `json:"kode_gerai"`
+	Nama             string     `json:"jenis_layanan"`
+	Kuota            int        `json:"kuota"`
+	Status           string     `json:"status"`
+	StatusVerifikasi string     `json:"-"`
+	Catatan          *string    `json:"catatan"`
+	Jadwal           []Schedule `json:"jadwal"`
 }
 
 // TypeInput replaces all editable fields; ID and status are server-owned.

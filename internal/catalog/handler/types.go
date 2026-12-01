@@ -119,13 +119,19 @@ func (h TypeHandler) listWithQuota(c *gin.Context) {
 	}
 	type quotaResponse struct {
 		TypeResponse
-		KuotaTerpakai int `json:"kuotaTerpakai"`
-		SisaKuota     int `json:"sisaKuota"`
+		StatusVerifikasi string `json:"statusVerifikasi"`
+		KuotaTerpakai    int    `json:"kuotaTerpakai"`
+		SisaKuota        int    `json:"sisaKuota"`
 	}
 	out := make([]quotaResponse, 0, len(items))
 	for _, item := range items {
 		n := used[item.ID]
-		out = append(out, quotaResponse{typeResponse(item), n, max(0, item.Kuota-n)})
+		out = append(out, quotaResponse{
+			TypeResponse:     typeResponse(item),
+			StatusVerifikasi: item.StatusVerifikasi,
+			KuotaTerpakai:    n,
+			SisaKuota:        max(0, item.Kuota-n),
+		})
 	}
 	c.JSON(200, apiresponse.GetAll(out, "Jenis Layanan"))
 }
