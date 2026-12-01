@@ -111,9 +111,9 @@ func Run() {
 		if allowed == "" {
 			allowed = "http://localhost:3000"
 		}
-		if origin == allowed {
+		c.Writer.Header().Add("Vary", "Origin")
+		if origin == allowed || origin == "https://layanan-mpp-fe-png.zeabur.app" {
 			c.Header("Access-Control-Allow-Origin", origin)
-			c.Header("Vary", "Origin")
 			c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			c.Header("Access-Control-Expose-Headers", "X-Request-ID, X-Pagination-Page, X-Pagination-Limit, X-Pagination-Total")
