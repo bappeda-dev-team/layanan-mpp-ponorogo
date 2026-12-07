@@ -12,12 +12,35 @@ import (
 )
 
 type Repository interface {
+	CreateShiftDays(context.Context, string, entity.ShiftDaysInput) (entity.ShiftDays, error)
+	ListShiftDays(context.Context) (json.RawMessage, error)
 	CreateShift(ctx context.Context, key string, v entity.ShiftInput) (entity.Shift, error)
 	Assign(ctx context.Context, key string, v entity.AssignmentInput) (entity.Assignment, error)
-	ListShifts(context.Context, string) (json.RawMessage, error)
+	ListShifts(context.Context, string, string) (json.RawMessage, error)
 	ListAssignments(context.Context, string) (json.RawMessage, error)
 }
 type Service struct{ Repo Repository }
+
+func (s Service) CreateShiftDays(ctx context.Context, v entity.ShiftDaysInput) (entity.ShiftDays, error) {
+	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
+		return entity.ShiftDays{}, err
+	}
+	if err := validateDays(v.Hari); err != nil {
+		return entity.ShiftDays{}, err
+	}
+	key, err := opaque.Generate()
+	if err != nil {
+		return entity.ShiftDays{}, err
+	}
+	return s.Repo.CreateShiftDays(ctx, key, v)
+}
+
+func (s Service) ListShiftDays(ctx context.Context) (json.RawMessage, error) {
+	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
+		return nil, err
+	}
+	return s.Repo.ListShiftDays(ctx)
+}
 
 func (s Service) CreateShift(ctx context.Context, v entity.ShiftInput) (entity.Shift, error) {
 	var out entity.Shift
@@ -44,16 +67,8 @@ func (s Service) Assign(ctx context.Context, v entity.AssignmentInput) (entity.A
 	if v.PegawaiID == "" || v.LoketID == "" || v.ShiftID == "" || len(v.Hari) == 0 || len(v.Hari) > 7 {
 		return out, apperror.BadRequest("Pegawai, loket, shift dan hari wajib diisi")
 	}
-	seen := map[string]bool{}
-	for _, day := range v.Hari {
-		valid := false
-		for _, name := range entity.Days {
-			valid = valid || day == name
-		}
-		if !valid || seen[day] {
-			return out, apperror.BadRequest("Hari harus Senin sampai Minggu dan tidak boleh duplikat")
-		}
-		seen[day] = true
+	if err := validateDays(v.Hari); err != nil {
+		return out, err
 	}
 	key, err := opaque.Generate()
 	if err != nil {
@@ -61,7 +76,7 @@ func (s Service) Assign(ctx context.Context, v entity.AssignmentInput) (entity.A
 	}
 	return s.Repo.Assign(ctx, key, v)
 }
-func (s Service) ListShifts(ctx context.Context, date string) (json.RawMessage, error) {
+func (s Service) ListShifts(ctx context.Context, date, groupID string) (json.RawMessage, error) {
 	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
 		return nil, err
 	}
@@ -70,7 +85,7 @@ func (s Service) ListShifts(ctx context.Context, date string) (json.RawMessage, 
 			return nil, apperror.BadRequest("Tanggal harus YYYY-MM-DD")
 		}
 	}
-	return s.Repo.ListShifts(ctx, date)
+	return s.Repo.ListShifts(ctx, date, groupID)
 }
 func (s Service) ListAssignments(ctx context.Context, date string) (json.RawMessage, error) {
 	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
@@ -82,4 +97,22 @@ func (s Service) ListAssignments(ctx context.Context, date string) (json.RawMess
 		}
 	}
 	return s.Repo.ListAssignments(ctx, date)
+}
+
+func validateDays(days []string) error {
+	if len(days) == 0 || len(days) > len(entity.Days) {
+		return apperror.BadRequest("Pilih satu sampai tujuh hari")
+	}
+	seen := map[string]bool{}
+	for _, day := range days {
+		valid := false
+		for _, name := range entity.Days {
+			valid = valid || day == name
+		}
+		if !valid || seen[day] {
+			return apperror.BadRequest("Hari harus Senin sampai Minggu dan tidak boleh duplikat")
+		}
+		seen[day] = true
+	}
+	return nil
 }

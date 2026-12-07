@@ -14,8 +14,28 @@ type Handler struct{ Service service.Service }
 
 func (h Handler) Register(r *gin.Engine) {
 	v := r.Group("/api/v1/admin", httpserver.Only(identity.AdminIPP))
+	v.POST("/shift-hari", func(c *gin.Context) {
+		var req entity.ShiftDaysInput
+		if !httpinput.Bind(c, &req) {
+			return
+		}
+		out, err := h.Service.CreateShiftDays(c.Request.Context(), req)
+		if err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		apiresponse.Write(c, 201, "Success create Shift Hari", out)
+	})
+	v.GET("/shift-hari", func(c *gin.Context) {
+		out, err := h.Service.ListShiftDays(c.Request.Context())
+		if err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		apiresponse.Write(c, 200, "Success get shift hari", out)
+	})
 	v.GET("/shift", func(c *gin.Context) {
-		out, err := h.Service.ListShifts(c.Request.Context(), c.Query("tanggal"))
+		out, err := h.Service.ListShifts(c.Request.Context(), c.Query("tanggal"), c.Query("shift_hari_id"))
 		if err != nil {
 			apiresponse.Fail(c, err)
 			return
@@ -35,6 +55,7 @@ func (h Handler) Register(r *gin.Engine) {
 		if !httpinput.Bind(c, &req) {
 			return
 		}
+		req.ShiftHariID = c.Query("shift_hari_id")
 		out, err := h.Service.CreateShift(c.Request.Context(), req)
 		if err != nil {
 			apiresponse.Fail(c, err)

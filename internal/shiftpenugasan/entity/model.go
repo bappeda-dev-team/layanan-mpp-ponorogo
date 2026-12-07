@@ -1,9 +1,19 @@
 package entity
 
+type ShiftDaysInput struct {
+	Hari []string `json:"hari"`
+}
+
+type ShiftDays struct {
+	ID string `json:"id"`
+	ShiftDaysInput
+}
+
 type ShiftInput struct {
-	Nama    string `json:"nama"`
-	Mulai   string `json:"jam_mulai"`
-	Selesai string `json:"jam_selesai"`
+	ShiftHariID string `json:"-"`
+	Nama        string `json:"nama"`
+	Mulai       string `json:"jam_mulai"`
+	Selesai     string `json:"jam_selesai"`
 }
 
 type AssignmentInput struct {

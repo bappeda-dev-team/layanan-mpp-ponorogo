@@ -2,13 +2,17 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
+	id "mpp-be-consent/internal/auth/entity"
 	le "mpp-be-consent/internal/loket/entity"
 	pe "mpp-be-consent/internal/pegawai/entity"
 	se "mpp-be-consent/internal/shiftpenugasan/entity"
+	"mpp-be-consent/internal/testsupport"
 	"mpp-be-consent/migrations"
 	"mpp-be-consent/pkg/apperror"
 )
@@ -113,4 +117,62 @@ func TestWeeklyAssignmentLoginAndAttendance(t *testing.T) {
 	if _, err = s.serviceLogin(context.Background(), op.Email, "123", "weekly-client"); err == nil {
 		t.Fatal("disabled weekly rule permitted login")
 	}
+}
+
+func TestShiftDayGroupsAndOperatorMoves(t *testing.T) {
+	s := setup(t)
+	admin := s.login(s.admin)
+	other := s.login(s.other)
+	group := record(s.call("POST", "/api/v1/admin/shift-hari", admin, `{"hari":["Rabu","Senin"]}`, 201))
+	groupID := group["id"].(string)
+	if fmt.Sprint(group["hari"]) != "[Senin Rabu]" {
+		t.Fatalf("unexpected days: %v", group)
+	}
+	s.call("POST", "/api/v1/admin/shift-hari", admin, `{"hari":["Senin","Rabu"]}`, 409)
+	s.call("POST", "/api/v1/admin/shift-hari", admin, `{"hari":["Senin","Senin"]}`, 400)
+
+	shiftPath := "/api/v1/admin/shift?shift_hari_id=" + groupID
+	morning := `{"nama":"Pagi","jam_mulai":"08:00","jam_selesai":"12:00"}`
+	evening := `{"nama":"Malam","jam_mulai":"18:00","jam_selesai":"22:00"}`
+	s.call("POST", "/api/v1/admin/shift", admin, morning, 400)
+	s.call("POST", shiftPath, other, morning, 404)
+	s.call("POST", shiftPath, admin, morning, 201)
+	s.call("POST", shiftPath, admin, evening, 201)
+	shifts := s.call("GET", shiftPath, admin, "", 200)["data"].([]any)
+	if len(shifts) != 2 {
+		t.Fatalf("expected two shifts in one group: %v", shifts)
+	}
+	shiftIDs := map[string]string{}
+	for _, item := range shifts {
+		row := item.(map[string]any)
+		if row["shiftHariId"] != groupID || fmt.Sprint(row["hari"]) != "[Senin Rabu]" {
+			t.Fatalf("unexpected shift group: %v", row)
+		}
+		shiftIDs[row["nama"].(string)] = row["id"].(string)
+	}
+
+	work := newWorkforceServices(s.db)
+	ctx := actorCtx(s.admin)
+	operator := testsupport.Actor(t, s.db, id.Operator, "2.12.01")
+	first, err := work.CreateLoket(ctx, le.LoketInput{KodeGerai: "G01", Nomor: "1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := work.CreateLoket(ctx, le.LoketInput{KodeGerai: "G01", Nomor: "2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assign := func(shift, loket string, days []string, status int) {
+		t.Helper()
+		body, err := json.Marshal(se.AssignmentInput{PegawaiID: operator.ID, LoketID: loket, ShiftID: shiftIDs[shift], Hari: days})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.call("POST", "/api/v1/admin/penugasan", admin, string(body), status)
+	}
+	assign("Pagi", first.ID, []string{"Selasa"}, 400)
+	assign("Pagi", first.ID, []string{"Senin"}, 201)
+	assign("Malam", second.ID, []string{"Senin", "Rabu"}, 201)
+	assign("Pagi", second.ID, []string{"Rabu"}, 201)
+	assign("Pagi", second.ID, []string{"Senin"}, 409)
 }

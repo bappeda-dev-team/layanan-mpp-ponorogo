@@ -32,6 +32,10 @@ func (r Repository) CreateShift(ctx context.Context, key string, v entity.ShiftI
 	if err = tx.GetContext(ctx, &namaIPP, "SELECT ipp FROM instansi_perangkat_daerah WHERE kode_ipp=$1 FOR UPDATE", *p.KodeIPP); err != nil {
 		return entity.Shift{}, err
 	}
+	days, err := shiftGroupDays(ctx, tx, *p.KodeIPP, v.ShiftHariID)
+	if err != nil {
+		return entity.Shift{}, err
+	}
 	var duplicate bool
 	if err = tx.GetContext(ctx, &duplicate, "SELECT EXISTS(SELECT 1 FROM shift WHERE kode_ipp=$1 AND lower(btrim(nama))=lower(btrim($2)))", *p.KodeIPP, v.Nama); err != nil {
 		return entity.Shift{}, err
@@ -41,18 +45,24 @@ func (r Repository) CreateShift(ctx context.Context, key string, v entity.ShiftI
 	}
 	var overlap bool
 	err = tx.GetContext(ctx, &overlap, `WITH proposed AS (
- SELECT extract(epoch FROM $2::time) AS start,extract(epoch FROM $3::time)+CASE WHEN $3::time<$2::time THEN 86400 ELSE 0 END AS finish
+ SELECT (d-1)*86400+extract(epoch FROM $2::time) AS start,
+ (d-1)*86400+extract(epoch FROM $3::time)+CASE WHEN $3::time<$2::time THEN 86400 ELSE 0 END AS finish
+ FROM unnest($4::int[]) d
  ), existing AS (
- SELECT extract(epoch FROM jam_mulai) AS start,extract(epoch FROM jam_selesai)+CASE WHEN jam_selesai<jam_mulai THEN 86400 ELSE 0 END AS finish FROM shift WHERE kode_ipp=$1
- ) SELECT EXISTS(SELECT 1 FROM proposed n CROSS JOIN existing s CROSS JOIN generate_series(-1,1) d(day)
- WHERE n.start<s.finish+d.day*86400 AND s.start+d.day*86400<n.finish)`, *p.KodeIPP, v.Mulai, v.Selesai)
+ SELECT (d-1)*86400+extract(epoch FROM s.jam_mulai) AS start,
+ (d-1)*86400+extract(epoch FROM s.jam_selesai)+CASE WHEN s.jam_selesai<s.jam_mulai THEN 86400 ELSE 0 END AS finish
+ FROM shift s LEFT JOIN shift_hari h ON h.id=s.shift_hari_id
+ CROSS JOIN LATERAL unnest(COALESCE(h.hari,`+allDaysSQL+`)) d
+ WHERE s.kode_ipp=$1
+ ) SELECT EXISTS(SELECT 1 FROM proposed n CROSS JOIN existing s CROSS JOIN generate_series(-1,1) w
+ WHERE n.start<s.finish+w*604800 AND s.start+w*604800<n.finish)`, *p.KodeIPP, v.Mulai, v.Selesai, days)
 	if err != nil {
 		return entity.Shift{}, err
 	}
 	if overlap {
 		return entity.Shift{}, apperror.Conflict("Jam shift bentrok dengan shift lain pada IPP ini")
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO shift(id,kode_ipp,nama,jam_mulai,jam_selesai) VALUES($1,$2,$3,$4::time,$5::time)", key, *p.KodeIPP, v.Nama, v.Mulai, v.Selesai)
+	_, err = tx.ExecContext(ctx, "INSERT INTO shift(id,kode_ipp,nama,jam_mulai,jam_selesai,shift_hari_id) VALUES($1,$2,$3,$4::time,$5::time,NULLIF($6,''))", key, *p.KodeIPP, v.Nama, v.Mulai, v.Selesai, v.ShiftHariID)
 	if err != nil {
 		return entity.Shift{}, dbaccess.MapError(err)
 	}
@@ -90,35 +100,35 @@ func (r Repository) Assign(ctx context.Context, key string, v entity.AssignmentI
 		return out, err
 	}
 	var startClock, endClock string
-	err = tx.QueryRowContext(ctx, "SELECT nama,to_char(jam_mulai,'HH24:MI'),to_char(jam_selesai,'HH24:MI') FROM shift WHERE id=$1 AND kode_ipp=$2 AND aktif", v.ShiftID, *p.KodeIPP).Scan(&namaShift, &startClock, &endClock)
+	var daysAllowed bool
+	days, _ := orderedDays(v.Hari)
+	err = tx.QueryRowContext(ctx, `
+        SELECT s.nama,to_char(s.jam_mulai,'HH24:MI'),to_char(s.jam_selesai,'HH24:MI'),
+               $3::int[] <@ COALESCE(h.hari,`+allDaysSQL+`)
+        FROM shift s LEFT JOIN shift_hari h ON h.id=s.shift_hari_id
+        WHERE s.id=$1 AND s.kode_ipp=$2 AND s.aktif`, v.ShiftID, *p.KodeIPP, days).Scan(&namaShift, &startClock, &endClock, &daysAllowed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, apperror.NotFound("Shift tidak ditemukan pada IPP Anda")
 	}
 	if err != nil {
 		return out, err
 	}
-	dayNumbers := make([]int, 0, len(v.Hari))
-	for _, day := range v.Hari {
-		for i, name := range entity.Days {
-			if name == day {
-				dayNumbers = append(dayNumbers, i+1)
-			}
-		}
+	if !daysAllowed {
+		return out, apperror.BadRequest("Hari penugasan harus termasuk hari grup shift")
 	}
-	daysJSON, _ := json.Marshal(dayNumbers)
 	var overlap bool
 	// Compare intervals on a weekly timeline, including Sunday-to-Monday wrap.
 	err = tx.GetContext(ctx, &overlap, `WITH proposed AS (
- SELECT (d::int-1)*86400+extract(epoch FROM $4::time) AS start,
- (d::int-1)*86400+extract(epoch FROM $5::time)+CASE WHEN $5::time<$4::time THEN 86400 ELSE 0 END AS finish
- FROM jsonb_array_elements_text($3::jsonb) d
+ SELECT (d-1)*86400+extract(epoch FROM $4::time) AS start,
+ (d-1)*86400+extract(epoch FROM $5::time)+CASE WHEN $5::time<$4::time THEN 86400 ELSE 0 END AS finish
+ FROM unnest($3::int[]) d
  ), existing AS (
  SELECT (d-1)*86400+extract(epoch FROM s.jam_mulai) AS start,
  (d-1)*86400+extract(epoch FROM s.jam_selesai)+CASE WHEN s.jam_selesai<s.jam_mulai THEN 86400 ELSE 0 END AS finish
  FROM penugasan_mingguan n JOIN shift s ON s.id=n.shift_id CROSS JOIN LATERAL unnest(n.hari) d
  WHERE n.aktif AND (n.pegawai_id=$1 OR n.loket_id=$2)
  ) SELECT EXISTS(SELECT 1 FROM proposed p CROSS JOIN existing e CROSS JOIN generate_series(-1,1) w
- WHERE p.start<e.finish+w*604800 AND e.start+w*604800<p.finish)`, v.PegawaiID, v.LoketID, string(daysJSON), startClock, endClock)
+ WHERE p.start<e.finish+w*604800 AND e.start+w*604800<p.finish)`, v.PegawaiID, v.LoketID, days, startClock, endClock)
 	if err != nil {
 		return out, err
 	}
@@ -129,7 +139,7 @@ func (r Repository) Assign(ctx context.Context, key string, v entity.AssignmentI
 		return out, err
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO penugasan_mingguan(id,kode_ipp,pegawai_id,loket_id,shift_id,hari)
- VALUES($1,$2,$3,$4,$5,ARRAY(SELECT value::int FROM jsonb_array_elements_text($6::jsonb)))`, key, *p.KodeIPP, v.PegawaiID, v.LoketID, v.ShiftID, string(daysJSON))
+ VALUES($1,$2,$3,$4,$5,$6)`, key, *p.KodeIPP, v.PegawaiID, v.LoketID, v.ShiftID, days)
 	if err != nil {
 		return out, dbaccess.MapError(err)
 	}
@@ -137,13 +147,21 @@ func (r Repository) Assign(ctx context.Context, key string, v entity.AssignmentI
 	return out, tx.Commit()
 }
 
-func (r Repository) ListShifts(ctx context.Context, date string) (json.RawMessage, error) {
+func (r Repository) ListShifts(ctx context.Context, date, groupID string) (json.RawMessage, error) {
 	p, err := dbaccess.RequireAdmin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var out json.RawMessage
-	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,kode_ipp,nama,to_char(jam_mulai,'HH24:MI') AS jam_mulai,to_char(jam_selesai,'HH24:MI') AS jam_selesai,aktif FROM shift WHERE kode_ipp=$1 ORDER BY id LIMIT 200) x`, *p.KodeIPP)
+	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.id),'[]'::jsonb)
+        FROM (
+            SELECT s.id,s.kode_ipp,s.nama,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,
+                to_char(s.jam_selesai,'HH24:MI') AS jam_selesai,s.aktif,s.shift_hari_id,
+                ARRAY(SELECT (`+dayNamesSQL+`)[d] FROM unnest(COALESCE(h.hari,`+allDaysSQL+`)) d ORDER BY d) AS hari
+            FROM shift s LEFT JOIN shift_hari h ON h.id=s.shift_hari_id
+            WHERE s.kode_ipp=$1 AND ($2='' OR s.shift_hari_id=$2)
+            ORDER BY s.id LIMIT 200
+        ) x`, *p.KodeIPP, groupID)
 
 	return out, err
 }
