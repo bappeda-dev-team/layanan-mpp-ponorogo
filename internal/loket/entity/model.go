@@ -1,8 +1,7 @@
 package entity
 
 type LoketInput struct {
-	KodeGerai string `json:"kode_gerai"`
-	Nomor     string `json:"nomor_loket"`
+	Nomor string `json:"nomor_loket"`
 }
 
 type Loket struct {

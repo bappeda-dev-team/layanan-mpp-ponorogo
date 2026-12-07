@@ -1,7 +1,7 @@
 package entity
 
 type ShiftDaysInput struct {
-	Hari []string `json:"hari"`
+	Hari string `json:"hari"`
 }
 
 type ShiftDays struct {
@@ -17,10 +17,11 @@ type ShiftInput struct {
 }
 
 type AssignmentInput struct {
-	PegawaiID string   `json:"pegawai_id"`
-	LoketID   string   `json:"loket_id"`
-	ShiftID   string   `json:"shift_id"`
-	Hari      []string `json:"hari"`
+	PegawaiID   string   `json:"pegawai_id"`
+	LoketID     string   `json:"loket_id"`
+	ShiftID     string   `json:"shift_id"`
+	ShiftHariID string   `json:"shift_hari_id,omitempty"`
+	Hari        []string `json:"hari,omitempty"`
 }
 
 type Shift struct {

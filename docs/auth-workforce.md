@@ -53,7 +53,7 @@ Login dibatasi per IP+email: salah password ke-3 memicu 429 dan jeda 5 menit. Ti
 
 - POST /admin/pegawai: nama, email, password, nip opsional. Server memaksakan role=operator dan kode_ipp dari session. Field role/kode_ipp dari body ditolak. GET untuk list operator IPP sendiri, tanpa password/hash.
 - POST /admin/gerai: kode_gerai, nama. Seed menyediakan gerai berdasarkan kode gerai jenis yang ada.
-- POST /admin/loket: kode_gerai, nomor_loket. Nomor unik per IPP. Gerai harus milik IPP tersebut.
+- POST /admin/loket menerima `nomor_loket`. Nomor unik per IPP. Kode gerai diambil dari master IPP Admin IPP.
 - POST /admin/shift: nama, jam_mulai, jam_selesai (HH:MM). Jam sama ditolak; shift lintas tengah malam didukung.
 - POST /admin/penugasan: pegawai_id, loket_id, shift_id, hari berupa array nama hari (contoh `["Senin","Rabu"]`), tanpa tanggal. Semua harus aktif dan milik IPP sendiri. Pegawai harus Operator. Penugasan menyimpan aturan mingguan. Saat login, sistem membuat occurrence bertanggal (Asia/Jakarta) untuk absensi minggu tersebut. Jam shift yang melewati tengah malam berakhir tanggal berikutnya.
 - GET list endpoint yang sama; GET /admin/absensi dan GET /admin/penugasan menerima tanggal opsional. Maksimal 200 row per request; filter tanggal penugasan memilih hari dalam minggu. Belum ada UI/export laporan.
@@ -101,7 +101,7 @@ Revisi Basic Auth aplikasi: login dan Swagger memakai credential Basic tersendir
 
 ## Validasi shift
 
-Nama shift unik per IPP, tanpa membedakan kapital atau spasi di awal/akhir. Rentang waktu seluruh shift pada IPP yang sama tidak boleh bentrok, termasuk lintas tengah malam. Rentang menggunakan [mulai, selesai), sehingga 08:00–11:00 boleh dilanjutkan 11:00–14:00. Berlaku juga terhadap shift nonaktif yang masih tersimpan. API mengembalikan 409 dengan pesan nama duplikat atau jam bentrok. Pembuatan shift diserialisasi dengan row lock master IPP agar dua request tidak lolos bersamaan. Pemeriksaan bentrok waktu berada di repository aplikasi; index database migration 012 melindungi keunikan nama. Data lama harus dirapikan sebelum index unik dapat diterapkan.
+Nama shift unik per grup hari dalam satu IPP, tanpa membedakan kapital atau spasi di awal/akhir. Shift lama tanpa grup memiliki cakupan nama tersendiri per IPP. Rentang shift pada IPP yang sama tidak boleh bertumpang tindih pada jadwal mingguannya, termasuk lintas tengah malam. Rentang menggunakan [mulai, selesai), sehingga 08:00–11:00 boleh dilanjutkan 11:00–14:00. Berlaku juga terhadap shift nonaktif yang masih tersimpan. API mengembalikan 409 dengan pesan nama duplikat atau jam bentrok. Pembuatan shift diserialisasi dengan row lock master IPP agar dua request tidak lolos bersamaan. Pemeriksaan bentrok waktu berada di repository aplikasi; index database migration 012 melindungi keunikan nama. Data lama harus dirapikan sebelum index unik dapat diterapkan.
 
 ## Respons login operator
 

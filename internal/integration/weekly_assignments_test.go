@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"testing"
 	"time"
 
@@ -25,7 +24,7 @@ func TestWeeklyAssignmentLoginAndAttendance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loket, err := work.CreateLoket(ctx, le.LoketInput{KodeGerai: "G01", Nomor: "W1"})
+	loket, err := work.CreateLoket(ctx, le.LoketInput{Nomor: "W1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,21 +122,33 @@ func TestShiftDayGroupsAndOperatorMoves(t *testing.T) {
 	s := setup(t)
 	admin := s.login(s.admin)
 	other := s.login(s.other)
-	group := record(s.call("POST", "/api/v1/admin/shift-hari", admin, `{"hari":["Rabu","Senin"]}`, 201))
-	groupID := group["id"].(string)
-	if fmt.Sprint(group["hari"]) != "[Senin Rabu]" {
-		t.Fatalf("unexpected days: %v", group)
+	const groupPath = "/api/v1/admin/shift-hari"
+	monday := record(s.call("POST", groupPath, admin, `{"hari":"Senin"}`, 201))
+	wednesday := record(s.call("POST", groupPath, admin, `{"hari":"Rabu"}`, 201))
+	groupID := monday["id"].(string)
+	wednesdayID := wednesday["id"].(string)
+	if groupID == "" || wednesdayID == "" || groupID == wednesdayID || monday["hari"] != "Senin" || wednesday["hari"] != "Rabu" {
+		t.Fatalf("expected separate day IDs: %v, %v", monday, wednesday)
 	}
-	s.call("POST", "/api/v1/admin/shift-hari", admin, `{"hari":["Senin","Rabu"]}`, 409)
-	s.call("POST", "/api/v1/admin/shift-hari", admin, `{"hari":["Senin","Senin"]}`, 400)
+	s.call("POST", groupPath, admin, `{"hari":"Senin"}`, 409)
+	s.call("POST", groupPath, admin, `{"hari":["Senin","Rabu"]}`, 400)
+	s.call("POST", groupPath, admin, `{"hari":"Invalid"}`, 400)
 
 	shiftPath := "/api/v1/admin/shift?shift_hari_id=" + groupID
+	wednesdayPath := "/api/v1/admin/shift?shift_hari_id=" + wednesdayID
 	morning := `{"nama":"Pagi","jam_mulai":"08:00","jam_selesai":"12:00"}`
 	evening := `{"nama":"Malam","jam_mulai":"18:00","jam_selesai":"22:00"}`
 	s.call("POST", "/api/v1/admin/shift", admin, morning, 400)
 	s.call("POST", shiftPath, other, morning, 404)
 	s.call("POST", shiftPath, admin, morning, 201)
 	s.call("POST", shiftPath, admin, evening, 201)
+	s.call("POST", wednesdayPath, admin, morning, 201)
+	s.call("POST", shiftPath, admin, `{"nama":" pagi ","jam_mulai":"13:00","jam_selesai":"15:00"}`, 409)
+	for _, name := range []string{"012_unique_shift_name.sql", "031_unique_shift_name_per_day_group.sql"} {
+		if err := migrations.Apply(context.Background(), s.db, name); err != nil {
+			t.Fatalf("reapply %s: %v", name, err)
+		}
+	}
 	shifts := s.call("GET", shiftPath, admin, "", 200)["data"].([]any)
 	if len(shifts) != 2 {
 		t.Fatalf("expected two shifts in one group: %v", shifts)
@@ -145,34 +156,49 @@ func TestShiftDayGroupsAndOperatorMoves(t *testing.T) {
 	shiftIDs := map[string]string{}
 	for _, item := range shifts {
 		row := item.(map[string]any)
-		if row["shiftHariId"] != groupID || fmt.Sprint(row["hari"]) != "[Senin Rabu]" {
-			t.Fatalf("unexpected shift group: %v", row)
+		if len(row) != 7 || row["hari"] != "Senin" || row["kodeIpp"] != "2.12.01" {
+			t.Fatalf("unexpected shift response: %v", row)
 		}
 		shiftIDs[row["nama"].(string)] = row["id"].(string)
 	}
 
+	wednesdayShifts := s.call("GET", wednesdayPath, admin, "", 200)["data"].([]any)
+	if len(wednesdayShifts) != 1 {
+		t.Fatalf("expected one Wednesday shift: %v", wednesdayShifts)
+	}
+	wednesdayShift := wednesdayShifts[0].(map[string]any)
+	if wednesdayShift["hari"] != "Rabu" || wednesdayShift["nama"] != "Pagi" {
+		t.Fatalf("unexpected Wednesday shift response: %v", wednesdayShift)
+	}
+	shiftIDs["Pagi Rabu"] = wednesdayShift["id"].(string)
+
 	work := newWorkforceServices(s.db)
 	ctx := actorCtx(s.admin)
 	operator := testsupport.Actor(t, s.db, id.Operator, "2.12.01")
-	first, err := work.CreateLoket(ctx, le.LoketInput{KodeGerai: "G01", Nomor: "1"})
+	first, err := work.CreateLoket(ctx, le.LoketInput{Nomor: "1"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := work.CreateLoket(ctx, le.LoketInput{KodeGerai: "G01", Nomor: "2"})
+	second, err := work.CreateLoket(ctx, le.LoketInput{Nomor: "2"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	assign := func(shift, loket string, days []string, status int) {
+	assign := func(shift, loket, dayID string, days []string, status int) map[string]any {
 		t.Helper()
-		body, err := json.Marshal(se.AssignmentInput{PegawaiID: operator.ID, LoketID: loket, ShiftID: shiftIDs[shift], Hari: days})
+		body, err := json.Marshal(se.AssignmentInput{PegawaiID: operator.ID, LoketID: loket, ShiftID: shiftIDs[shift], ShiftHariID: dayID, Hari: days})
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.call("POST", "/api/v1/admin/penugasan", admin, string(body), status)
+		return s.call("POST", "/api/v1/admin/penugasan", admin, string(body), status)
 	}
-	assign("Pagi", first.ID, []string{"Selasa"}, 400)
-	assign("Pagi", first.ID, []string{"Senin"}, 201)
-	assign("Malam", second.ID, []string{"Senin", "Rabu"}, 201)
-	assign("Pagi", second.ID, []string{"Rabu"}, 201)
-	assign("Pagi", second.ID, []string{"Senin"}, 409)
+	assign("Pagi", first.ID, wednesdayID, nil, 400)
+	assign("Pagi", first.ID, groupID, []string{"Senin"}, 400)
+	assign("Pagi", first.ID, "", []string{"Senin"}, 400)
+	result := record(assign("Pagi", first.ID, groupID, nil, 201))
+	if days, ok := result["hari"].([]any); !ok || len(days) != 1 || days[0] != "Senin" {
+		t.Fatalf("expected Monday derived from shift_hari_id: %v", result)
+	}
+	assign("Malam", second.ID, groupID, nil, 201)
+	assign("Pagi Rabu", second.ID, wednesdayID, nil, 201)
+	assign("Pagi", second.ID, groupID, nil, 409)
 }

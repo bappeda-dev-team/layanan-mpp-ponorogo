@@ -210,7 +210,7 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	operator := id.Principal{ID: op["id"].(string), Email: op["email"].(string), Role: id.Operator}
 	b, _ := json.Marshal(map[string]string{"email": operator.Email, "password": testsupport.Password})
 	s.call("POST", "/api/v1/auth/login", "", string(b), 403)
-	loket := record(s.call("POST", "/api/v1/admin/loket", admin, `{"kode_gerai":"G01","nomor_loket":"1"}`, 201))
+	loket := record(s.call("POST", "/api/v1/admin/loket", admin, `{"nomor_loket":"1"}`, 201))
 	if len(loket) != 3 || loket["namaIpp"] == nil || loket["kodeGerai"] != "G01" || loket["nomorLoket"] != "1" {
 		t.Fatal("unexpected loket response")
 	}
@@ -224,7 +224,7 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	}
 	loket["id"] = loketID
 
-	s.call("POST", "/api/v1/admin/loket", admin, `{"kode_gerai":"G01","nomor_loket":"1"}`, 409)
+	s.call("POST", "/api/v1/admin/loket", admin, `{"nomor_loket":"1"}`, 409)
 	s.call("POST", "/api/v1/admin/loket", admin, `{"kode_gerai":"G03","nomor_loket":"2"}`, 400)
 	shift := record(s.call("POST", "/api/v1/admin/shift", admin, `{"nama":"Pagi","jam_mulai":"08:00","jam_selesai":"15:00"}`, 201))
 	if len(shift) != 4 || shift["namaIpp"] == nil || shift["namaShift"] != "Pagi" || shift["jamMulai"] != "08:00" || shift["jamSelesai"] != "15:00" {
@@ -249,8 +249,8 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 			t.Fatal("expected one assignment")
 		}
 		row := list[0].(map[string]any)
-		if _, exists := row["aktif"]; exists || row["isActive"] != want {
-			t.Fatalf("expected isActive=%t, got %v", want, row)
+		if _, exists := row["aktif"]; exists || row["isActive"] != want || row["hari"] != "Senin" {
+			t.Fatalf("expected isActive=%t and hari=Senin, got %v", want, row)
 		}
 	}
 	assertAssignmentActive(false)
@@ -447,7 +447,7 @@ func TestConcurrentAssignmentsAndLogin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loket, err := svc.CreateLoket(ctx, loketEntity.LoketInput{KodeGerai: "G01", Nomor: "C1"})
+	loket, err := svc.CreateLoket(ctx, loketEntity.LoketInput{Nomor: "C1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -571,7 +571,7 @@ func TestCatalogAuthorizationMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loket, err := work.CreateLoket(ctx, loketEntity.LoketInput{KodeGerai: "G01", Nomor: "AUTH"})
+	loket, err := work.CreateLoket(ctx, loketEntity.LoketInput{Nomor: "AUTH"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -814,7 +814,7 @@ func TestAssignmentResponseOvernight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loket, err := svc.CreateLoket(ctx, loketEntity.LoketInput{KodeGerai: "G01", Nomor: "2"})
+	loket, err := svc.CreateLoket(ctx, loketEntity.LoketInput{Nomor: "2"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -845,6 +845,7 @@ func TestAssignmentResponseOvernight(t *testing.T) {
 	if row["pegawaiId"] != op.ID || row["jamMulai"] != "20:00" || row["jamSelesai"] != "04:00" {
 		t.Fatal("unexpected weekly list", row)
 	}
+	want["hari"] = "Minggu"
 	for k, v := range want {
 		if fmt.Sprint(row[k]) != fmt.Sprint(v) {
 			t.Fatalf("GET %s: got %v want %v", k, row[k], v)

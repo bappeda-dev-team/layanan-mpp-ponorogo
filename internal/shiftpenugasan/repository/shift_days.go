@@ -20,7 +20,7 @@ func (r Repository) CreateShiftDays(ctx context.Context, key string, v entity.Sh
 	if err != nil {
 		return entity.ShiftDays{}, err
 	}
-	ids, names := orderedDays(v.Hari)
+	ids := orderedDays([]string{v.Hari})
 	var groupID string
 	err = r.DB.GetContext(ctx, &groupID, `
         INSERT INTO shift_hari(id,kode_ipp,hari) VALUES($1,$2,$3)
@@ -31,7 +31,7 @@ func (r Repository) CreateShiftDays(ctx context.Context, key string, v entity.Sh
 	if err != nil {
 		return entity.ShiftDays{}, err
 	}
-	return entity.ShiftDays{ID: groupID, ShiftDaysInput: entity.ShiftDaysInput{Hari: names}}, nil
+	return entity.ShiftDays{ID: groupID, ShiftDaysInput: v}, nil
 }
 
 func (r Repository) ListShiftDays(ctx context.Context) (json.RawMessage, error) {
@@ -69,17 +69,15 @@ func shiftGroupDays(ctx context.Context, tx *sqlx.Tx, ipp, groupID string) ([]in
 	return days, err
 }
 
-func orderedDays(days []string) ([]int32, []string) {
+func orderedDays(days []string) []int32 {
 	ids := make([]int32, 0, len(days))
-	names := make([]string, 0, len(days))
 	for i, name := range entity.Days {
 		for _, day := range days {
 			if day == name {
 				ids = append(ids, int32(i+1))
-				names = append(names, name)
 				break
 			}
 		}
 	}
-	return ids, names
+	return ids
 }

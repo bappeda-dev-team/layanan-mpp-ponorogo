@@ -22,10 +22,9 @@ func (s Service) CreateLoket(ctx context.Context, v entity.LoketInput) (entity.L
 	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
 		return out, err
 	}
-	v.KodeGerai = strings.TrimSpace(v.KodeGerai)
 	v.Nomor = strings.TrimSpace(v.Nomor)
-	if v.KodeGerai == "" || v.Nomor == "" || len(v.KodeGerai) > 100 || len(v.Nomor) > 30 {
-		return out, apperror.BadRequest("Kode gerai dan nomor loket wajib diisi")
+	if v.Nomor == "" || len(v.Nomor) > 30 {
+		return out, apperror.BadRequest("Nomor loket wajib diisi, maksimal 30 karakter")
 	}
 	key, err := opaque.Generate()
 	if err != nil {

@@ -37,11 +37,14 @@ func (r Repository) CreateShift(ctx context.Context, key string, v entity.ShiftI
 		return entity.Shift{}, err
 	}
 	var duplicate bool
-	if err = tx.GetContext(ctx, &duplicate, "SELECT EXISTS(SELECT 1 FROM shift WHERE kode_ipp=$1 AND lower(btrim(nama))=lower(btrim($2)))", *p.KodeIPP, v.Nama); err != nil {
+	if err = tx.GetContext(ctx, &duplicate, `
+		SELECT EXISTS(SELECT 1 FROM shift
+			WHERE kode_ipp=$1 AND COALESCE(shift_hari_id,'')=$2 AND lower(btrim(nama))=lower(btrim($3)))
+	`, *p.KodeIPP, v.ShiftHariID, v.Nama); err != nil {
 		return entity.Shift{}, err
 	}
 	if duplicate {
-		return entity.Shift{}, apperror.Conflict("Nama shift sudah digunakan pada IPP ini")
+		return entity.Shift{}, apperror.Conflict("Nama shift sudah digunakan dalam grup hari yang dipilih")
 	}
 	var overlap bool
 	err = tx.GetContext(ctx, &overlap, `WITH proposed AS (
@@ -99,23 +102,29 @@ func (r Repository) Assign(ctx context.Context, key string, v entity.AssignmentI
 	if err != nil {
 		return out, err
 	}
-	var startClock, endClock string
-	var daysAllowed bool
-	days, _ := orderedDays(v.Hari)
+	var startClock, endClock, shiftGroupID string
+	var groupDays json.RawMessage
 	err = tx.QueryRowContext(ctx, `
         SELECT s.nama,to_char(s.jam_mulai,'HH24:MI'),to_char(s.jam_selesai,'HH24:MI'),
-               $3::int[] <@ COALESCE(h.hari,`+allDaysSQL+`)
+               COALESCE(s.shift_hari_id,''),
+               to_json(ARRAY(SELECT (`+dayNamesSQL+`)[d] FROM unnest(h.hari) d ORDER BY d))
         FROM shift s LEFT JOIN shift_hari h ON h.id=s.shift_hari_id
-        WHERE s.id=$1 AND s.kode_ipp=$2 AND s.aktif`, v.ShiftID, *p.KodeIPP, days).Scan(&namaShift, &startClock, &endClock, &daysAllowed)
+        WHERE s.id=$1 AND s.kode_ipp=$2 AND s.aktif`, v.ShiftID, *p.KodeIPP).Scan(&namaShift, &startClock, &endClock, &shiftGroupID, &groupDays)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, apperror.NotFound("Shift tidak ditemukan pada IPP Anda")
 	}
 	if err != nil {
 		return out, err
 	}
-	if !daysAllowed {
-		return out, apperror.BadRequest("Hari penugasan harus termasuk hari grup shift")
+	if shiftGroupID != v.ShiftHariID {
+		return out, apperror.BadRequest("shift_hari_id harus sesuai dengan grup hari shift yang dipilih")
 	}
+	if shiftGroupID != "" {
+		if err := json.Unmarshal(groupDays, &v.Hari); err != nil {
+			return out, err
+		}
+	}
+	days := orderedDays(v.Hari)
 	var overlap bool
 	// Compare intervals on a weekly timeline, including Sunday-to-Monday wrap.
 	err = tx.GetContext(ctx, &overlap, `WITH proposed AS (
@@ -153,14 +162,16 @@ func (r Repository) ListShifts(ctx context.Context, date, groupID string) (json.
 		return nil, err
 	}
 	var out json.RawMessage
-	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.id),'[]'::jsonb)
+	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(json_agg(x ORDER BY x.jam_mulai, x.id),'[]'::json)
         FROM (
-            SELECT s.id,s.kode_ipp,s.nama,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,
-                to_char(s.jam_selesai,'HH24:MI') AS jam_selesai,s.aktif,s.shift_hari_id,
-                ARRAY(SELECT (`+dayNamesSQL+`)[d] FROM unnest(COALESCE(h.hari,`+allDaysSQL+`)) d ORDER BY d) AS hari
+            SELECT s.id,
+                (SELECT string_agg((`+dayNamesSQL+`)[d], ', ' ORDER BY d)
+                    FROM unnest(COALESCE(h.hari,`+allDaysSQL+`)) d) AS hari,
+                s.nama,s.aktif,s.kode_ipp,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,
+                to_char(s.jam_selesai,'HH24:MI') AS jam_selesai
             FROM shift s LEFT JOIN shift_hari h ON h.id=s.shift_hari_id
             WHERE s.kode_ipp=$1 AND ($2='' OR s.shift_hari_id=$2)
-            ORDER BY s.id LIMIT 200
+            ORDER BY s.jam_mulai,s.id LIMIT 200
         ) x`, *p.KodeIPP, groupID)
 
 	return out, err
@@ -176,7 +187,9 @@ func (r Repository) ListAssignments(ctx context.Context, date string) (json.RawM
 	}
 	var out json.RawMessage
 	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(json_agg(row_to_json(x)),'[]'::json) FROM (
- SELECT n.id,n.pegawai_id,n.loket_id,n.shift_id,p.nama,n.kode_ipp,i.ipp,s.nama AS shift,
+ SELECT n.id,n.pegawai_id,n.loket_id,n.shift_id,p.nama,n.kode_ipp,i.ipp,
+ (SELECT string_agg((`+dayNamesSQL+`)[d], ', ' ORDER BY d) FROM unnest(n.hari) d) AS hari,
+ s.nama AS shift,l.nomor_loket,
  p.role = 'operator' AND p.aktif AND EXISTS (
   SELECT 1
   FROM auth_sessions session
@@ -184,8 +197,7 @@ func (r Repository) ListAssignments(ctx context.Context, date string) (json.RawM
   WHERE session.pegawai_id = n.pegawai_id AND occurrence.mingguan_id = n.id
     AND session.revoked_at IS NULL AND session.expires_at > $3
  ) AS is_active,
- ARRAY(SELECT (ARRAY['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'])[d] FROM unnest(n.hari) d ORDER BY d) AS hari,
- l.nomor_loket,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,to_char(s.jam_selesai,'HH24:MI') AS jam_selesai
+ to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,to_char(s.jam_selesai,'HH24:MI') AS jam_selesai
  FROM penugasan_mingguan n JOIN pegawai p ON p.id=n.pegawai_id JOIN loket l ON l.id=n.loket_id
  JOIN shift s ON s.id=n.shift_id JOIN instansi_perangkat_daerah i ON i.kode_ipp=n.kode_ipp
  WHERE n.kode_ipp=$1 AND ($2='' OR extract(isodow FROM NULLIF($2,'')::date)::int=ANY(n.hari))

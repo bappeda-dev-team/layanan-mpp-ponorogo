@@ -82,7 +82,7 @@ func TestRedisFailureBeforeCommitRollsBackOperator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loket, err := work.CreateLoket(ctx, le.LoketInput{KodeGerai: "G01", Nomor: "Redis"})
+	loket, err := work.CreateLoket(ctx, le.LoketInput{Nomor: "Redis"})
 	if err != nil {
 		t.Fatal(err)
 	}

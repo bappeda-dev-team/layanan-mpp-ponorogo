@@ -2189,7 +2189,7 @@
     "/api/v1/admin/loket": {
       "post": {
         "summary": "Tambah loket untuk IPP sendiri",
-        "description": "kode_ipp dan role bukan sumber otoritas body. Role operator dipaksakan server pada registrasi pegawai. Respons data hanya berisi namaIpp, kodeGerai, nomorLoket; tanpa id/kodeIpp/aktif.",
+        "description": "Kode gerai diambil dari master IPP Admin IPP yang login. Respons data berisi namaIpp, kodeGerai, dan nomorLoket.",
         "responses": {
           "201": {
             "description": "Berhasil",
@@ -2444,7 +2444,7 @@
             }
           },
           "409": {
-            "description": "Nama shift sudah digunakan atau jam shift bentrok pada IPP ini."
+            "description": "Nama shift sudah digunakan dalam grup hari yang sama atau jam shift bentrok pada IPP ini."
           },
           "429": {
             "description": "Batas percobaan login",
@@ -5624,15 +5624,11 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "kode_gerai": {
-            "type": "string"
-          },
           "nomor_loket": {
             "type": "string"
           }
         },
         "required": [
-          "kode_gerai",
           "nomor_loket"
         ]
       },

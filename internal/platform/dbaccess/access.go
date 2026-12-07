@@ -17,6 +17,8 @@ func MapError(err error) error {
 				return apperror.Conflict("Nomor loket sudah digunakan pada IPP ini")
 			case "shift_ipp_nama_unique":
 				return apperror.Conflict("Nama shift sudah digunakan pada IPP ini")
+			case "shift_ipp_hari_nama_unique":
+				return apperror.Conflict("Nama shift sudah digunakan dalam grup hari yang dipilih")
 			case "one_admin_per_ipp":
 				return apperror.Conflict("IPP ini sudah memiliki Admin IPP aktif")
 			case "pegawai_email_key":

@@ -25,7 +25,7 @@ func (s Service) CreateShiftDays(ctx context.Context, v entity.ShiftDaysInput) (
 	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
 		return entity.ShiftDays{}, err
 	}
-	if err := validateDays(v.Hari); err != nil {
+	if err := validateDays([]string{v.Hari}); err != nil {
 		return entity.ShiftDays{}, err
 	}
 	key, err := opaque.Generate()
@@ -64,11 +64,20 @@ func (s Service) Assign(ctx context.Context, v entity.AssignmentInput) (entity.A
 	if _, err := id.Require(ctx, id.AdminIPP); err != nil {
 		return out, err
 	}
-	if v.PegawaiID == "" || v.LoketID == "" || v.ShiftID == "" || len(v.Hari) == 0 || len(v.Hari) > 7 {
-		return out, apperror.BadRequest("Pegawai, loket, shift dan hari wajib diisi")
+	v.ShiftHariID = strings.TrimSpace(v.ShiftHariID)
+	if v.PegawaiID == "" || v.LoketID == "" || v.ShiftID == "" {
+		return out, apperror.BadRequest("Pegawai, loket dan shift wajib diisi")
 	}
-	if err := validateDays(v.Hari); err != nil {
-		return out, err
+	if v.ShiftHariID != "" && v.Hari != nil {
+		return out, apperror.BadRequest("Kirim shift_hari_id tanpa field hari")
+	}
+	if v.ShiftHariID == "" {
+		if v.Hari == nil {
+			return out, apperror.BadRequest("shift_hari_id wajib diisi")
+		}
+		if err := validateDays(v.Hari); err != nil {
+			return out, err
+		}
 	}
 	key, err := opaque.Generate()
 	if err != nil {
