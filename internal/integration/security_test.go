@@ -242,6 +242,7 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 	if len(assignment) != 6 || assignment["nama"] != "Operator Dummy" || fmt.Sprint(assignment["hari"]) != "[Senin]" || assignment["shift"] != "Pagi" {
 		t.Fatal("unexpected assignment response", assignment)
 	}
+	weeklyAssignmentID := assignment["id"]
 	assertAssignmentActive := func(want bool) {
 		t.Helper()
 		list := s.call("GET", "/api/v1/admin/penugasan", admin, "", 200)["data"].([]any)
@@ -251,6 +252,18 @@ func TestAuthorizationAttendanceAndShift(t *testing.T) {
 		row := list[0].(map[string]any)
 		if _, exists := row["aktif"]; exists || row["isActive"] != want || row["hari"] != "Senin" {
 			t.Fatalf("expected isActive=%t and hari=Senin, got %v", want, row)
+		}
+		shifts := s.call("GET", "/api/v1/admin/shift", admin, "", 200)["data"].([]any)
+		shift := shifts[0].(map[string]any)
+		pegawai := shift["pegawai"].([]any)
+		if _, ok := shift["kodeIpp"]; ok || len(pegawai) != 1 {
+			t.Fatalf("unexpected shift response: %v", shift)
+		}
+		got := pegawai[0].(map[string]any)
+		if len(got) != 7 || got["id"] != weeklyAssignmentID || got["pegawaiId"] != operator.ID ||
+			got["loketId"] != loketID || got["nama"] != "Operator Dummy" || got["nomorLoket"] != "1" ||
+			got["isActive"] != want || got["createdAt"] != "" {
+			t.Fatalf("unexpected nested assignment: %v", got)
 		}
 	}
 	assertAssignmentActive(false)

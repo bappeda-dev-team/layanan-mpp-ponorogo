@@ -44,3 +44,30 @@ curl --location 'http://localhost:8080/api/v1/admin/penugasan' \
 "shift_hari_id": "e7b23db6b059a3f3866cb88de766e85487d1de67abfcba8f48a9faf306633f66"
 }
 '
+
+{
+  "statusCode": 200,
+  "success": true,
+  "message": "Success get shift",
+  "data": [
+    {
+      "id": "c13391795f84ed58c00d1dc733b35937fc851472f8db1964c6696c7768111a9e",
+      "hari": "Rabu",
+      "nama": "Pagi",
+      "aktif": true,
+      "jamMulai": "08:00",
+      "jamSelesai": "11:30",
+      "pegawai": [
+        {
+          "id": "cab8a032422452bfe0a9943ce9ef7ae4f91a84c8ea3e9f8af98b3c79c1a1204f",
+          "pegawaiId": "7961d70097db1a34c2e7244ae777d1e360a3cd549ced6023c301e8b2e44c51cf",
+          "loketId": "0c2d724b5ff154d4657cc94a2912a687a78b0db4d713bfddad248ea83a61486a",
+          "nama": "Ilham Akbar Syahputra",
+          "nomorLoket": "2",
+          "isActive": false,
+          "createdAt": ""
+        }
+      ]
+    }
+  ]
+}

@@ -40,9 +40,12 @@ func (r Repository) ListShiftDays(ctx context.Context) (json.RawMessage, error) 
 		return nil, err
 	}
 	var out json.RawMessage
-	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.id),'[]'::jsonb)
-        FROM (SELECT id, ARRAY(SELECT (`+dayNamesSQL+`)[d] FROM unnest(hari) d ORDER BY d) AS hari
-        FROM shift_hari WHERE kode_ipp=$1) x`, *p.KodeIPP)
+	err = r.DB.GetContext(ctx, &out, `
+		SELECT COALESCE(json_agg(json_build_object(
+			'id', h.id,
+			'hari', (SELECT string_agg((`+dayNamesSQL+`)[d], ', ' ORDER BY d) FROM unnest(h.hari) d)
+		) ORDER BY h.hari, h.id), '[]'::json)
+		FROM shift_hari h WHERE h.kode_ipp=$1`, *p.KodeIPP)
 	return out, err
 }
 

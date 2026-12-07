@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -130,6 +131,10 @@ func TestShiftDayGroupsAndOperatorMoves(t *testing.T) {
 	if groupID == "" || wednesdayID == "" || groupID == wednesdayID || monday["hari"] != "Senin" || wednesday["hari"] != "Rabu" {
 		t.Fatalf("expected separate day IDs: %v, %v", monday, wednesday)
 	}
+	groups := s.call("GET", groupPath, admin, "", 200)["data"].([]any)
+	if len(groups) != 2 || !reflect.DeepEqual(groups[0], monday) || !reflect.DeepEqual(groups[1], wednesday) {
+		t.Fatalf("expected days as strings in weekday order: %v", groups)
+	}
 	s.call("POST", groupPath, admin, `{"hari":"Senin"}`, 409)
 	s.call("POST", groupPath, admin, `{"hari":["Senin","Rabu"]}`, 400)
 	s.call("POST", groupPath, admin, `{"hari":"Invalid"}`, 400)
@@ -156,7 +161,8 @@ func TestShiftDayGroupsAndOperatorMoves(t *testing.T) {
 	shiftIDs := map[string]string{}
 	for _, item := range shifts {
 		row := item.(map[string]any)
-		if len(row) != 7 || row["hari"] != "Senin" || row["kodeIpp"] != "2.12.01" {
+		pegawai, ok := row["pegawai"].([]any)
+		if len(row) != 7 || row["hari"] != "Senin" || !ok || len(pegawai) != 0 {
 			t.Fatalf("unexpected shift response: %v", row)
 		}
 		shiftIDs[row["nama"].(string)] = row["id"].(string)

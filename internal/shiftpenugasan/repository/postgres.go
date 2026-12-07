@@ -167,40 +167,54 @@ func (r Repository) ListShifts(ctx context.Context, date, groupID string) (json.
             SELECT s.id,
                 (SELECT string_agg((`+dayNamesSQL+`)[d], ', ' ORDER BY d)
                     FROM unnest(COALESCE(h.hari,`+allDaysSQL+`)) d) AS hari,
-                s.nama,s.aktif,s.kode_ipp,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,
-                to_char(s.jam_selesai,'HH24:MI') AS jam_selesai
+                s.nama,s.aktif,to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,
+                to_char(s.jam_selesai,'HH24:MI') AS jam_selesai,
+                (SELECT COALESCE(json_agg(x ORDER BY x.nomor_loket,x.nama,x.id),'[]'::json)
+                    FROM (
+                        SELECT n.id,n.pegawai_id,n.loket_id,p.nama,l.nomor_loket,
+                            `+assignmentActiveSQL+` AS is_active,''::text AS created_at
+                        FROM penugasan_mingguan n
+                        JOIN pegawai p ON (p.id,p.kode_ipp)=(n.pegawai_id,n.kode_ipp)
+                        JOIN loket l ON (l.id,l.kode_ipp)=(n.loket_id,n.kode_ipp)
+                        WHERE n.shift_id=s.id AND n.kode_ipp=s.kode_ipp
+                    ) x) AS pegawai
             FROM shift s LEFT JOIN shift_hari h ON h.id=s.shift_hari_id
             WHERE s.kode_ipp=$1 AND ($2='' OR s.shift_hari_id=$2)
             ORDER BY s.jam_mulai,s.id LIMIT 200
-        ) x`, *p.KodeIPP, groupID)
+        ) x`, *p.KodeIPP, groupID, r.now())
 
 	return out, err
 }
+func (r Repository) now() time.Time {
+	if r.Now != nil {
+		return r.Now()
+	}
+	return time.Now()
+}
+
+const assignmentActiveSQL = `p.role = 'operator' AND p.aktif AND EXISTS (
+  SELECT 1
+  FROM auth_sessions session
+  JOIN penugasan_operator occurrence ON occurrence.id = session.penugasan_id
+  WHERE session.pegawai_id = n.pegawai_id AND occurrence.mingguan_id = n.id
+    AND session.revoked_at IS NULL AND session.expires_at > $3
+ )`
+
 func (r Repository) ListAssignments(ctx context.Context, date string) (json.RawMessage, error) {
 	p, err := dbaccess.RequireAdmin(ctx)
 	if err != nil {
 		return nil, err
-	}
-	now := time.Now()
-	if r.Now != nil {
-		now = r.Now()
 	}
 	var out json.RawMessage
 	err = r.DB.GetContext(ctx, &out, `SELECT COALESCE(json_agg(row_to_json(x)),'[]'::json) FROM (
  SELECT n.id,n.pegawai_id,n.loket_id,n.shift_id,p.nama,n.kode_ipp,i.ipp,
  (SELECT string_agg((`+dayNamesSQL+`)[d], ', ' ORDER BY d) FROM unnest(n.hari) d) AS hari,
  s.nama AS shift,l.nomor_loket,
- p.role = 'operator' AND p.aktif AND EXISTS (
-  SELECT 1
-  FROM auth_sessions session
-  JOIN penugasan_operator occurrence ON occurrence.id = session.penugasan_id
-  WHERE session.pegawai_id = n.pegawai_id AND occurrence.mingguan_id = n.id
-    AND session.revoked_at IS NULL AND session.expires_at > $3
- ) AS is_active,
+ `+assignmentActiveSQL+` AS is_active,
  to_char(s.jam_mulai,'HH24:MI') AS jam_mulai,to_char(s.jam_selesai,'HH24:MI') AS jam_selesai
  FROM penugasan_mingguan n JOIN pegawai p ON p.id=n.pegawai_id JOIN loket l ON l.id=n.loket_id
  JOIN shift s ON s.id=n.shift_id JOIN instansi_perangkat_daerah i ON i.kode_ipp=n.kode_ipp
  WHERE n.kode_ipp=$1 AND ($2='' OR extract(isodow FROM NULLIF($2,'')::date)::int=ANY(n.hari))
- ORDER BY n.id LIMIT 200) x`, *p.KodeIPP, date, now)
+ ORDER BY n.id LIMIT 200) x`, *p.KodeIPP, date, r.now())
 	return out, err
 }
