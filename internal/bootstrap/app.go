@@ -10,6 +10,7 @@ import (
 	absensiHandler "mpp-be-consent/internal/absensi/handler"
 	absensiRepo "mpp-be-consent/internal/absensi/repository"
 	absensiService "mpp-be-consent/internal/absensi/service"
+	"mpp-be-consent/internal/antrean"
 	authhttp "mpp-be-consent/internal/auth/handler"
 	authinfra "mpp-be-consent/internal/auth/repository"
 	"mpp-be-consent/internal/auth/repository/redissecurity"
@@ -132,6 +133,7 @@ func Run() {
 	userHandler.Handler{Service: userAuth, Auth: auth.Service, Basic: basic}.Register(r)
 	h := handler.Handler{Service: service.Service{Repo: repository.Repository{DB: db}, Now: time.Now}}
 	h.Register(r)
+	antrean.Store{DB: db}.Register(r, time.Now)
 	auth.Register(r)
 	jadwalHandler.Handler{Service: jadwalService.Service{Repo: jadwalRepo.Repository{DB: db}, Now: time.Now}}.Register(r)
 	hariliburHandler.Handler{Service: hariliburService.Service{Repo: hariliburRepo.Repository{DB: db}}}.Register(r)

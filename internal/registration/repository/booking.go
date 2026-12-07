@@ -177,6 +177,26 @@ func (r Repository) Cancel(ctx context.Context, code string, actor id.Principal)
 		return out, err
 	}
 	if status != "canceled" {
+		var blocked bool
+		err = tx.GetContext(ctx, &blocked, `
+            SELECT EXISTS (SELECT 1 FROM antrean WHERE pendaftaran_id=$1 AND status IN ('called','serving','completed'))`, key)
+		if err != nil {
+			return out, err
+		}
+		if blocked {
+			return out, apperror.Conflict("Pendaftaran sudah dipanggil atau dilayani")
+		}
+		_, err = tx.ExecContext(ctx, `
+            WITH canceled AS (
+                UPDATE antrean SET status='canceled' WHERE pendaftaran_id=$1 AND status IN ('check_in','awaiting')
+                RETURNING id,loket_id
+            )
+            INSERT INTO riwayat_antrean(antrean_id,status,waktu,loket_id,pegawai_id)
+            SELECT id,'canceled',now(),loket_id,CASE WHEN $2='masyarakat' THEN NULL ELSE $3 END FROM canceled`,
+			key, actor.Role, actor.ID)
+		if err != nil {
+			return out, err
+		}
 		_, err = tx.ExecContext(ctx, `UPDATE pendaftaran SET status='canceled',snapshot=jsonb_set(snapshot,'{status}','"canceled"'::jsonb) WHERE id=$1`, key)
 		if err != nil {
 			return out, err
