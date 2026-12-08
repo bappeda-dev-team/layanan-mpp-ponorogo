@@ -6,18 +6,35 @@ Alur: lihat IPP/jenis/layanan → kirim data pemohon dummy dan tanggal → terim
 
 ## Jalankan lokal
 
-Prasyarat: Go 1.25+ dan PostgreSQL lokal yang sudah berjalan. Buat database `layanan_mpp_ponorogo` terlebih dahulu. Sesuaikan host, port (biasanya 5432), username dan password DATABASE_URL di `.env`. API memakai port 8080.
+Prasyarat: Go 1.25+, PostgreSQL dengan database target yang sudah dibuat, dan Redis.
+Salin `.env.example` ke `.env` jika belum ada dan isi koneksi, Basic Auth, serta
+`PII_MASTER_KEY`. Pertahankan kunci yang sama untuk database lama.
 
 ```sh
-cp .env.example .env
-# Ganti POSTGRES_PASSWORD dan password pada DATABASE_URL dengan nilai lokal yang sama.
-make db
-make migrate
-make seed
 make run
 ```
 
-Semua perintah Makefile membaca `.env` otomatis dan memakai PostgreSQL lokal, tanpa Docker. `make db` hanya mengecek koneksi, bukan membuat database. Restart API tidak menghapus pendaftaran. Migration dan seed aman dijalankan ulang. `make test` menjalankan vet, unit test, dan race test. Jangan gunakan NIK asli; contoh dummy 0000000000000001. CORS_ORIGIN harus sama dengan origin frontend (default http://localhost:3000). Untuk akses perangkat lain atur HTTP_ADDR secara eksplisit; backend ini hanya untuk development.
+Startup menerapkan migrasi yang belum tercatat, mengisi master IPP, dan
+membuat Super Admin jika kedua variabel `SEED_SUPERADMIN_*` diisi. Akun yang
+sudah ada dipertahankan. Jika tidak ingin seed akun, kosongkan kedua variabel.
+Migrasi dan seed berjalan dalam satu transaksi sebelum API mulai menerima
+request. File migrasi yang sudah tercatat divalidasi berdasarkan checksum.
+Tambahkan file bernomor baru untuk perubahan skema berikutnya.
+
+Untuk database lama yang dibuat sebelum ada riwayat migrasi, verifikasi file
+SQL terakhir yang benar-benar telah diterapkan, lalu catat sebagai baseline
+pada startup pertama. Contoh ini hanya untuk database yang sudah lengkap
+sampai migrasi 031:
+
+```sh
+DB_MIGRATION_BASELINE=031_unique_shift_name_per_day_group.sql make run
+```
+
+Runner mencatat file sampai baseline dan menjalankan sisanya. Untuk database
+baru, biarkan variabel baseline kosong. `make db`, `make migrate`, dan
+`make seed` tetap tersedia untuk pengecekan atau pemeliharaan manual.
+`make db` mengecek koneksi PostgreSQL. API default di port 8080 dan hanya
+untuk development. Jalankan `make test` untuk vet, unit test, dan race test.
 
 ## Jalankan dengan Docker Compose
 
@@ -25,12 +42,11 @@ Prasyarat: Docker dengan Compose v2. Salin `.env.example` ke `.env` jika belum a
 lalu isi `POSTGRES_PASSWORD`, `BASIC_AUTH_PASSWORD`, dan `PII_MASTER_KEY`.
 Untuk instalasi baru, buat kunci PII dengan `openssl rand -base64 32`, lalu simpan
 hasilnya di `.env`. Pertahankan kunci yang sama jika database sudah berisi data.
-Isi juga `SEED_SUPERADMIN_PASSWORD` sebelum menjalankan seed.
+Isi variabel `SEED_SUPERADMIN_*` jika ingin membuat akun Super Admin saat startup.
+Untuk volume PostgreSQL lama, gunakan `DB_MIGRATION_BASELINE` sesuai petunjuk di atas.
 
 ```sh
 docker compose up -d --build
-# Opsional: isi katalog IPP dan akun Super Admin setelah migrasi selesai.
-docker compose run --rm seed
 docker compose ps
 docker compose logs -f api
 ```
@@ -44,8 +60,8 @@ untuk memaksa eksekusi ulang. Tes integrasi database/Redis dilewati jika
 koneksi layanan Compose. `make test` lokal juga menjalankan race detector.
 
 API tersedia di http://localhost:8080 dan Swagger di http://localhost:8080/swagger/.
-Compose menjalankan PostgreSQL, Redis, migrasi satu kali, lalu API. Kegagalan migrasi
-mencegah API dimulai. Backend masih memakai `APP_ENV=development` sesuai batasan
+Compose membuat database target saat inisialisasi volume baru, menunggu PostgreSQL
+dan Redis, lalu menjalankan startup API yang menerapkan migrasi dan seed otomatis. Backend masih memakai `APP_ENV=development` sesuai batasan
 aplikasi. Image berisi binary API dan runner database; migrasi SQL serta Swagger
 tertanam di binary, dan `.env` tidak dimasukkan ke image.
 
@@ -65,6 +81,18 @@ docker compose down
 Data disimpan pada volume `mpp_data` dan `redis_data`. Hindari `docker compose down -v`
 jika data masih dibutuhkan. Jika volume PostgreSQL sudah ada, gunakan kredensial
 volume tersebut; mengubah password di `.env` tidak mengubah password database existing.
+
+## Pemeriksaan sebelum commit
+
+Jalankan sekali setelah clone:
+
+```sh
+make install-hooks
+```
+
+Hook memeriksa whitespace dan format `gofmt` pada versi file yang sudah
+di-stage. Jika format gagal, format file yang disebut dan stage perubahan
+formatnya. Jalankan `make test` untuk vet, tes, dan race detector.
 
 ## Development dengan hot reload
 
@@ -86,9 +114,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up --build
 Source lokal dipasang ke container dan perubahan dideteksi dengan polling agar
 berfungsi di Docker Desktop. Cache Go disimpan pada volume khusus development.
 Mode ini memakai target image `dev`; build image biasa tetap menjalankan tahap tes.
-Migrasi berjalan saat stack dimulai, bukan setiap file SQL berubah. Setelah mengubah
-migrasi, jalankan `docker compose run --rm migrate` lalu
-`docker compose -f compose.yaml -f compose.dev.yaml restart api`. Seed tetap dijalankan secara eksplisit.
+Setiap restart memeriksa checksum migrasi dan menerapkan file baru sebelum membuka API.
 
 Pada Docker, konfigurasi environment berasal dari Compose. Setelah mengubah nilai
 `.env`, jalankan ulang `make dev-docker` agar container dibuat ulang dengan nilai

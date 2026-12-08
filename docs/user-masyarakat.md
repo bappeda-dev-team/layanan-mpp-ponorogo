@@ -11,7 +11,7 @@ Kolom sesuai gambar disimpan pada tabel PostgreSQL `"user"`: user_id, nama, alam
 
 | Method | Endpoint | Auth |
 |---|---|---|
-| GET | /api/v1/user/auth/captcha | Basic aplikasi |
+| GET | /api/v1/auth/captcha | Basic aplikasi |
 | POST | /api/v1/user/auth/register | Basic aplikasi + CAPTCHA |
 | POST | /api/v1/user/auth/login | Basic aplikasi + CAPTCHA |
 | GET | /api/v1/user/me | Bearer user |

@@ -4,9 +4,8 @@ package main
 import (
 	"context"
 	"log"
-	authrepo "mpp-be-consent/internal/auth/repository"
+	"mpp-be-consent/internal/bootstrap/dbsetup"
 	"mpp-be-consent/internal/platform/pii"
-	"mpp-be-consent/internal/platform/security/password"
 	"os"
 	"time"
 
@@ -30,14 +29,6 @@ func main() {
 	command := os.Args[1]
 	if command != "check" && command != "migrate" && command != "seed" && command != "down" && command != "reset" {
 		log.Fatal("Unknown command")
-	}
-	var filenames []string
-	var err error
-	if command == "migrate" || command == "seed" || command == "reset" {
-		filenames, err = migrations.Names(command == "seed")
-		if err != nil {
-			log.Fatal(err)
-		}
 	}
 	if _, err := pii.Load(); err != nil {
 		log.Fatal(err)
@@ -64,37 +55,18 @@ func main() {
 	if err != nil {
 		log.Fatal("Cannot begin transaction")
 	}
-	if command == "down" || command == "reset" {
-		if err = migrations.DownAll(ctx, tx, os.Getenv("DB_RESET_CONFIRM")); err != nil {
-			_ = tx.Rollback()
-			log.Fatal(err)
-		}
+	if err = migrations.Lock(ctx, tx); err == nil && (command == "down" || command == "reset") {
+		err = migrations.DownAll(ctx, tx, os.Getenv("DB_RESET_CONFIRM"))
 	}
-	for _, filename := range filenames {
-		if err = migrations.Apply(ctx, tx, filename); err != nil {
-			_ = tx.Rollback()
-			log.Fatalf("%s failed: %v", command, err)
-		}
+	if err == nil && (command == "migrate" || command == "reset") {
+		err = migrations.ApplyPending(ctx, tx, os.Getenv("DB_MIGRATION_BASELINE"))
 	}
-	if command == "reset" {
-		seeds, readErr := migrations.Names(true)
-		if readErr != nil {
-			_ = tx.Rollback()
-			log.Fatal(readErr)
-		}
-		for _, filename := range seeds {
-			if err = migrations.Apply(ctx, tx, filename); err != nil {
-				_ = tx.Rollback()
-				log.Fatal(err)
-			}
-		}
+	if err == nil && (command == "seed" || command == "reset") {
+		err = dbsetup.Seed(ctx, tx, true)
 	}
-
-	if command == "seed" || command == "reset" {
-		if err = authrepo.SeedSuperAdmin(ctx, tx, os.Getenv("SEED_SUPERADMIN_EMAIL"), os.Getenv("SEED_SUPERADMIN_PASSWORD"), password.Hasher{}); err != nil {
-			_ = tx.Rollback()
-			log.Fatal(err)
-		}
+	if err != nil {
+		_ = tx.Rollback()
+		log.Fatalf("%s failed: %v", command, err)
 	}
 	if err = tx.Commit(); err != nil {
 		log.Fatal("Commit failed")

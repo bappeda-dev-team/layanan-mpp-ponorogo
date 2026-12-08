@@ -25,7 +25,7 @@ func (h Handler) Optional() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		if c.Request.URL.Path == "/api/v1/auth/login" || c.Request.URL.Path == "/api/v1/auth/captcha" || c.Request.URL.Path == "/api/v1/user/auth/login" || c.Request.URL.Path == "/api/v1/user/auth/register" || c.Request.URL.Path == "/api/v1/user/auth/captcha" {
+		if c.Request.URL.Path == "/api/v1/auth/login" || c.Request.URL.Path == "/api/v1/auth/captcha" || c.Request.URL.Path == "/api/v1/user/auth/login" || c.Request.URL.Path == "/api/v1/user/auth/register" {
 			c.Next()
 			return
 		}

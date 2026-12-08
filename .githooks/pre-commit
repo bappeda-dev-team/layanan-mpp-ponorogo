@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+git diff --cached --check
+
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.go' |
+  (
+    needs_format=0
+    while IFS= read -r -d '' path; do
+      if ! unformatted=$(git cat-file blob ":$path" | gofmt -l); then
+        printf 'pre-commit: Gagal memeriksa format %q.\n' "$path" >&2
+        exit 1
+      fi
+      if [[ -n "$unformatted" ]]; then
+        printf 'pre-commit: Jalankan gofmt -w -- %q, lalu stage perubahan formatnya.\n' "$path" >&2
+        needs_format=1
+      fi
+    done
+    exit "$needs_format"
+  )

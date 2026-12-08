@@ -102,7 +102,7 @@ func setup(t *testing.T) *suite {
 	userAuth := userService.Service{Repo: userRepo.Repository{DB: db}, Passwords: password.Hasher{Cost: 4}, Auth: auth.Service, Now: clock}
 	auth.UserAuthenticate = userAuth.Authenticate
 	s.r.Use(auth.Optional())
-	userHandler.Handler{Service: userAuth, Auth: auth.Service, Basic: s.basic}.Register(s.r)
+	userHandler.Handler{Service: userAuth, Basic: s.basic}.Register(s.r)
 	rh.Handler{Service: ra.Service{Repo: ri.Repository{DB: db}, Now: clock}}.Register(s.r)
 	auth.Register(s.r)
 	jadwalHandler.Handler{Service: jadwalService.Service{Repo: jadwalRepo.Repository{DB: db}, Now: clock}}.Register(s.r)
@@ -141,7 +141,7 @@ func (s *suite) call(method, path, token, body string, status int) map[string]an
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	if (path == "/api/v1/auth/login" || path == "/api/v1/user/auth/login" || path == "/api/v1/user/auth/register" || path == "/api/v1/user/auth/captcha") && token == "" {
+	if (path == "/api/v1/auth/login" || path == "/api/v1/user/auth/login" || path == "/api/v1/user/auth/register" || path == "/api/v1/auth/captcha") && token == "" {
 		req.SetBasicAuth(s.basic.Username, s.basic.Password)
 	}
 	s.r.ServeHTTP(w, req)
@@ -1172,6 +1172,12 @@ func (s *suite) serviceLogin(ctx context.Context, email, password, client string
 
 func TestLoginCaptcha(t *testing.T) {
 	s := setup(t)
+	wOld := httptest.NewRecorder()
+	s.r.ServeHTTP(wOld, httptest.NewRequest("GET", "/api/v1/user/auth/captcha", nil))
+	if wOld.Code != 404 {
+		t.Fatalf("obsolete CAPTCHA route returned %d", wOld.Code)
+	}
+
 	send := func(key, answer, client string, status int) map[string]any {
 		body, _ := json.Marshal(map[string]string{"email": s.admin.Email, "password": testsupport.Password, "captcha_id": key, "captcha_answer": answer})
 		w := httptest.NewRecorder()

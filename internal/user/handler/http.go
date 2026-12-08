@@ -3,7 +3,6 @@ package handler
 import (
 	"github.com/gin-gonic/gin"
 	auth "mpp-be-consent/internal/auth/entity"
-	authservice "mpp-be-consent/internal/auth/service"
 	"mpp-be-consent/internal/platform/httpserver"
 	"mpp-be-consent/internal/user/entity"
 	"mpp-be-consent/internal/user/service"
@@ -13,20 +12,11 @@ import (
 
 type Handler struct {
 	Service service.Service
-	Auth    authservice.Service
 	Basic   httpserver.BasicCredentials
 }
 
 func (h Handler) Register(r *gin.Engine) {
 	v := r.Group("/api/v1/user/auth", h.Basic.Guard())
-	v.GET("/captcha", func(c *gin.Context) {
-		out, err := h.Auth.Captcha(c.Request.Context(), c.ClientIP())
-		if err != nil {
-			apiresponse.Fail(c, err)
-			return
-		}
-		apiresponse.Write(c, 200, "Success get CAPTCHA", out)
-	})
 	v.POST("/register", func(c *gin.Context) {
 		var req entity.RegisterInput
 		if !httpinput.Bind(c, &req) {

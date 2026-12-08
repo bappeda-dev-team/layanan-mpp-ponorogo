@@ -4430,7 +4430,7 @@
           "Auth"
         ],
         "summary": "Buat CAPTCHA gambar 4 karakter",
-        "description": "Basic Auth aplikasi wajib. Gambar PNG 180x60. Jawaban tidak dikirim pada response. Berlaku 5 menit, terikat IP klien, sekali pakai. Maksimum 60 penerbitan per IP per 5 menit; challenge yang sudah dipakai tetap dihitung. CAPTCHA dan counter login disimpan di Redis; kegagalan Redis menghasilkan 503 tanpa melewati pemeriksaan. Sesi dan absensi tetap PostgreSQL.",
+        "description": "Dipakai untuk login petugas, registrasi pelanggan, dan login pelanggan. Basic Auth aplikasi wajib. Gambar PNG 180x60. Jawaban tidak dikirim pada response. Berlaku 5 menit, terikat IP klien, sekali pakai. Maksimum 60 penerbitan per IP per 5 menit; challenge yang sudah dipakai tetap dihitung. CAPTCHA dan counter login disimpan di Redis; kegagalan Redis menghasilkan 503 tanpa melewati pemeriksaan. Sesi dan absensi tetap PostgreSQL.",
         "security": [
           {
             "BasicAuth": []
@@ -4644,66 +4644,6 @@
           }
         },
         "description": "Sesi Bearer user terpisah (prefix usr_), tidak mempunyai akses pegawai/admin. CAPTCHA dan counter Redis; tidak membutuhkan shift. TTL sesi 12 jam. Body email/password/captcha_id/captcha_answer."
-      }
-    },
-    "/api/v1/user/auth/captcha": {
-      "get": {
-        "tags": [
-          "User Masyarakat"
-        ],
-        "summary": "Buat CAPTCHA gambar 4 karakter",
-        "description": "Basic Auth aplikasi wajib. Gambar PNG 180x60. Jawaban tidak dikirim pada response. Berlaku 5 menit, terikat IP klien, sekali pakai. Maksimum 60 penerbitan per IP per 5 menit; challenge yang sudah dipakai tetap dihitung. CAPTCHA dan counter login disimpan di Redis; kegagalan Redis menghasilkan 503 tanpa melewati pemeriksaan. Sesi dan absensi tetap PostgreSQL.",
-        "security": [
-          {
-            "BasicAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Challenge baru",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/LoginCaptcha"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Basic Auth salah/tidak ada"
-          },
-          "429": {
-            "description": "Terlalu banyak permintaan CAPTCHA"
-          },
-          "503": {
-            "description": "Redis autentikasi tidak tersedia. Coba lagi setelah layanan pulih.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope"
-                },
-                "example": {
-                  "statusCode": 503,
-                  "success": false,
-                  "message": "Layanan autentikasi sementara tidak tersedia, silakan coba lagi",
-                  "data": null
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/v1/user/me": {

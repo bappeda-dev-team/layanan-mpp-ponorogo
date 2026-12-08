@@ -15,6 +15,7 @@ import (
 	authinfra "mpp-be-consent/internal/auth/repository"
 	"mpp-be-consent/internal/auth/repository/redissecurity"
 	authapp "mpp-be-consent/internal/auth/service"
+	"mpp-be-consent/internal/bootstrap/dbsetup"
 	cataloghttp "mpp-be-consent/internal/catalog/handler"
 	cataloginfra "mpp-be-consent/internal/catalog/repository"
 	catalogapp "mpp-be-consent/internal/catalog/service"
@@ -86,6 +87,12 @@ func Run() {
 	if err != nil {
 		log.Fatal("database unavailable")
 	}
+	setupCtx, setupCancel := context.WithTimeout(context.Background(), 30*time.Second)
+	err = dbsetup.Run(setupCtx, db)
+	setupCancel()
+	if err != nil {
+		log.Fatalf("Database initialization failed: %v", err)
+	}
 	redisDB, err := redisclient.FromEnv()
 	if err != nil {
 		log.Fatal(err)
@@ -130,7 +137,7 @@ func Run() {
 	userAuth := userService.Service{Repo: userRepo.Repository{DB: db}, Passwords: password.Hasher{}, Auth: auth.Service, Now: time.Now}
 	auth.UserAuthenticate = userAuth.Authenticate
 	r.Use(auth.Optional())
-	userHandler.Handler{Service: userAuth, Auth: auth.Service, Basic: basic}.Register(r)
+	userHandler.Handler{Service: userAuth, Basic: basic}.Register(r)
 	h := handler.Handler{Service: service.Service{Repo: repository.Repository{DB: db}, Now: time.Now}}
 	h.Register(r)
 	antrean.Store{DB: db}.Register(r, time.Now)

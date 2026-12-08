@@ -1,4 +1,4 @@
-.PHONY: db migrate seed migrate-down reset run test test-docker dev dev-docker
+.PHONY: db migrate seed migrate-down reset run test test-docker dev dev-docker install-hooks
 export DB_RESET_CONFIRM = $(CONFIRM)
 db:
 	go run ./cmd/db check
@@ -12,6 +12,8 @@ reset:
 	go run ./cmd/db reset
 run:
 	go run .
+install-hooks:
+	git config --local core.hooksPath .githooks
 test:
 	go vet ./...
 	go test ./...
