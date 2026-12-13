@@ -12,6 +12,266 @@
     }
   ],
   "paths": {
+    "/api/v1/admin/oss/import": {
+      "post": {
+        "summary": "Impor data OSS dari Excel",
+        "description": "Khusus Admin IPP. Respons values mengikuti urutan 17 kolom laporan OSS, dari Id Permohonan Izin sampai SLA sesuai SOP. Tanggal Terbit dan SLA sesuai SOP dikosongkan pada saat impor. Satu file per bulan. Batas request 5 MiB dan 10.000 baris.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "bulan"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Workbook .xlsx"
+                  },
+                  "bulan": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}$",
+                    "example": "2026-09"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Seluruh baris berhasil disimpan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "importedRows": {
+                              "type": "integer"
+                            },
+                            "rows": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "sheet": {
+                                    "type": "string"
+                                  },
+                                  "rowNumber": {
+                                    "type": "integer"
+                                  },
+                                  "values": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "id": {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  }
+                                }
+                              }
+                            },
+                            "bulan": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}$",
+                              "example": "2026-09"
+                            },
+                            "active": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Field file atau bulan tidak valid"
+          },
+          "401": {
+            "description": "Bearer session diperlukan"
+          },
+          "403": {
+            "description": "Khusus Admin IPP"
+          },
+          "413": {
+            "description": "Request melebihi batas ukuran"
+          },
+          "422": {
+            "description": "Workbook tidak dapat diimpor"
+          },
+          "500": {
+            "description": "Penyimpanan gagal"
+          },
+          "409": {
+            "description": "Periode sudah diimpor. Hapus periode sebelum mengunggah ulang."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/oss": {
+      "get": {
+        "summary": "Baca data OSS per bulan",
+        "description": "Tanpa bulan, baca periode OSS terbaru yang aktif. Data memuat bulan, active, dan rows. Setiap baris memiliki id, sheet, rowNumber, dan values. Urutan key values mengikuti kolom laporan OSS.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bulan",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$",
+              "example": "2026-09"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Data periode OSS"
+          },
+          "400": {
+            "description": "Bulan tidak valid"
+          },
+          "404": {
+            "description": "Bulan tidak ditemukan"
+          },
+          "401": {
+            "description": "Bearer session diperlukan"
+          },
+          "403": {
+            "description": "Khusus Admin IPP"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Hapus data OSS per bulan",
+        "description": "Menghapus periode yang diminta beserta semua barisnya.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bulan",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$",
+              "example": "2026-09"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Periode dihapus"
+          },
+          "400": {
+            "description": "Bulan tidak valid"
+          },
+          "404": {
+            "description": "Bulan tidak ditemukan"
+          },
+          "401": {
+            "description": "Bearer session diperlukan"
+          },
+          "403": {
+            "description": "Khusus Admin IPP"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/oss/rows/{id}/tanggal-terbit": {
+      "put": {
+        "summary": "Simpan tanggal terbit dan hitung SLA",
+        "description": "Hitung hari kerja setelah Tanggal Permohonan hingga Tanggal Terbit, dengan mengecualikan Sabtu, Minggu, hari libur nasional Indonesia yang dimuat dari SKB 2026–2027, dan hari libur global pada master Hari Libur. Tanggal yang tercatat di kedua sumber dihitung sekali.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Baris dan jumlah hari kerja"
+          },
+          "400": {
+            "description": "ID atau tanggal terbit tidak valid"
+          },
+          "404": {
+            "description": "Baris tidak ditemukan"
+          },
+          "422": {
+            "description": "Tanggal permohonan, tanggal terbit, atau jangka waktu tidak dapat dihitung"
+          },
+          "401": {
+            "description": "Bearer session diperlukan"
+          },
+          "403": {
+            "description": "Khusus Admin IPP"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tanggalTerbit"
+                ],
+                "properties": {
+                  "tanggalTerbit": {
+                    "type": "string",
+                    "example": "25-09-2026",
+                    "description": "DD-MM-YYYY atau YYYY-MM-DD"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "GET /health",

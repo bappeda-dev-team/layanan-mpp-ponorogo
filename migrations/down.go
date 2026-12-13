@@ -19,7 +19,7 @@ func DownAll(ctx context.Context, db Executor, confirmation string) error {
 	if schema == "" {
 		return fmt.Errorf("no current schema")
 	}
-	tables := []string{"mpp_schema_migrations", "riwayat_antrean", "antrean", "urutan_antrean_harian", "user_sessions", "auth_captcha", "auth_sessions", "auth_login_limit", "absensi", "penugasan_operator", "penugasan_mingguan", "shift", "shift_hari", "loket", "gerai", "gerai_legacy", "pengajuan_katalog", "pegawai", "role", "standar_pelayanan", "pendaftaran_jenis", "pendaftaran", "user", "hari_libur", "layanan", "jadwal_jenis_layanan", "jenis_layanan", "ipp", "instansi_perangkat_daerah"}
+	tables := []string{"mpp_schema_migrations", "oss_import_rows", "oss_import_months", "oss_national_holidays", "riwayat_antrean", "antrean", "urutan_antrean_harian", "user_sessions", "auth_captcha", "auth_sessions", "auth_login_limit", "absensi", "penugasan_operator", "penugasan_mingguan", "shift", "shift_hari", "loket", "gerai", "gerai_legacy", "pengajuan_katalog", "pegawai", "role", "standar_pelayanan", "pendaftaran_jenis", "pendaftaran", "user", "hari_libur", "layanan", "jadwal_jenis_layanan", "jenis_layanan", "ipp", "instansi_perangkat_daerah"}
 	names := make([]string, 0, len(tables))
 	for _, table := range tables {
 		names = append(names, quote(schema)+"."+quote(table))

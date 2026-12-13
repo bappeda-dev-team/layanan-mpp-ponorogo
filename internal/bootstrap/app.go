@@ -28,6 +28,7 @@ import (
 	loketHandler "mpp-be-consent/internal/loket/handler"
 	loketRepo "mpp-be-consent/internal/loket/repository"
 	loketService "mpp-be-consent/internal/loket/service"
+	"mpp-be-consent/internal/ossimport"
 	pegawaiHandler "mpp-be-consent/internal/pegawai/handler"
 	pegawaiRepo "mpp-be-consent/internal/pegawai/repository"
 	pegawaiService "mpp-be-consent/internal/pegawai/service"
@@ -142,6 +143,7 @@ func Run() {
 	h.Register(r)
 	antrean.Store{DB: db}.Register(r, time.Now)
 	auth.Register(r)
+	ossimport.Handler{DB: db}.Register(r)
 	jadwalHandler.Handler{Service: jadwalService.Service{Repo: jadwalRepo.Repository{DB: db}, Now: time.Now}}.Register(r)
 	hariliburHandler.Handler{Service: hariliburService.Service{Repo: hariliburRepo.Repository{DB: db}}}.Register(r)
 
