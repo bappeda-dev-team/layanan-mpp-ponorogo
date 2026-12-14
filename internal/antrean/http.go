@@ -57,6 +57,24 @@ func (s Store) Register(r *gin.Engine, clock func() time.Time) {
 		out, err := s.monitor(c.Request.Context(), c.Param("kodeGerai"), date(clock()))
 		respond(c, out, err)
 	})
+	r.GET("/api/v1/antrean/:id/cetak", staff, func(c *gin.Context) {
+		ticketID, ok := routeID(c)
+		if !ok {
+			return
+		}
+		actor, _ := identity.FromContext(c.Request.Context())
+		ticket, err := s.printableTicket(c.Request.Context(), actor, ticketID)
+		if err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		document, err := ticket.render(jakarta)
+		if err != nil {
+			apiresponse.Fail(c, err)
+			return
+		}
+		c.Data(200, "text/html; charset=utf-8", document)
+	})
 	r.GET("/api/v1/antrean/:id/riwayat", staff, func(c *gin.Context) {
 		id, ok := routeID(c)
 		if !ok {

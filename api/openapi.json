@@ -1069,6 +1069,53 @@
         }
       }
     },
+    "/api/v1/antrean/{id}/cetak": {
+      "get": {
+        "summary": "Cetak tiket nomor antrean",
+        "description": "Mengembalikan tiket HTML siap cetak dengan desain kertas termal 80 mm. Gunakan id tiket dari respons check-in. Admin IPP dan Operator hanya dapat mencetak tiket IPP sendiri.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tiket antrean siap cetak",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID antrean tidak valid"
+          },
+          "401": {
+            "description": "Login petugas diperlukan"
+          },
+          "403": {
+            "description": "Akun tidak berwenang"
+          },
+          "404": {
+            "description": "Antrean tidak ditemukan"
+          }
+        }
+      }
+    },
     "/api/v1/barcode/scan": {
       "post": {
         "summary": "POST /api/v1/barcode/scan",

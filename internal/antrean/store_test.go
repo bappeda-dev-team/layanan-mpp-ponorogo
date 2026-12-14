@@ -2,6 +2,9 @@ package antrean
 
 import (
 	"context"
+	"fmt"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +20,8 @@ func TestAntreanLoket(t *testing.T) {
 	const day = "2026-12-07"
 	ctx := context.Background()
 	store := Store{DB: db}
-	store.Register(gin.New(), func() time.Time { return now })
+	router := gin.New()
+	store.Register(router, func() time.Time { return now })
 
 	exec := func(query string, args ...any) {
 		t.Helper()
@@ -54,6 +58,23 @@ func TestAntreanLoket(t *testing.T) {
 	create("first", day)
 	create("second", day)
 	first := issue("first", day, "DK-001")
+	receiptRequest := httptest.NewRequest("GET", fmt.Sprintf("/api/v1/antrean/%d/cetak", first.ID), nil)
+	receipt := httptest.NewRecorder()
+	router.ServeHTTP(receipt, receiptRequest)
+	if receipt.Code != 401 {
+		t.Fatalf("print without staff session: %d", receipt.Code)
+	}
+	receipt = httptest.NewRecorder()
+	requestContext := identity.WithPrincipal(receiptRequest.Context(), operators[0])
+	router.ServeHTTP(receipt, receiptRequest.WithContext(requestContext))
+	if receipt.Code != 200 || !strings.HasPrefix(receipt.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("print receipt: %d %s", receipt.Code, receipt.Body.String())
+	}
+	for _, text := range []string{"DK-001", "Senin 7 Desember 2026 09:00:00 WIB", "data:image/png;base64,", "Mal Pelayanan Publik (MPP) Kabupaten Ponorogo"} {
+		if !strings.Contains(receipt.Body.String(), text) {
+			t.Errorf("receipt is missing %q", text)
+		}
+	}
 	if again := issue("first", day, "DK-001"); again.ID != first.ID {
 		t.Fatal("duplicate check-in issued another ticket")
 	}
