@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nomor Antrean {{.Nomor}}</title>
+  <style>
+    @page { margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; color: #000; }
+    .ticket {
+      width: 80mm;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 5mm 4mm 6mm;
+      text-align: center;
+      break-inside: avoid;
+    }
+    header {
+      display: grid;
+      grid-template-columns: 11mm 1fr;
+      gap: 2mm;
+      align-items: start;
+      text-align: center;
+    }
+    .logo { width: 11mm; height: 11mm; object-fit: contain; }
+    h1 { margin: 0; font: bold 11pt/1.1 Georgia, serif; }
+    .address { margin: 1mm 0 0; font: 8pt/1.2 Georgia, serif; }
+    main { margin-top: 4mm; }
+    h2, .service { margin: 0; font: 13pt/1.18 "Courier New", monospace; }
+    .service { margin-top: 1.5mm; font-weight: bold; overflow-wrap: anywhere; }
+    .number { margin: 1mm 0 2mm; font: bold clamp(32pt, 15vw, 52pt)/1.04 Georgia, serif; overflow-wrap: anywhere; }
+    footer { font: 9pt/1.3 "Courier New", monospace; }
+    footer p { margin: 0; }
+    time { display: block; margin-top: .8mm; }
+    @media print {
+      .ticket { width: 100%; max-width: 80mm; }
+      .number { font-size: 52pt; }
+    }
+  </style>
+</head>
+<body>
+  <article class="ticket">
+    <header>
+      <img class="logo" src="{{.Logo}}" alt="Logo Pemkab Ponorogo" width="42" height="42">
+      <div>
+        <h1>Mal Pelayanan Publik (MPP) Kabupaten Ponorogo</h1>
+        <p class="address">Lantai GF Ponorogo City Center (PCC), Jl. Ir. H. Juanda No. 19, Tonatan, Kec. Ponorogo, Kabupaten Ponorogo, Jawa Timur.</p>
+      </div>
+    </header>
+    <main>
+      <h2>Nomor Antrean</h2>
+      <p class="service">{{.Gerai}}</p>
+      <p class="number">{{.Nomor}}</p>
+    </main>
+    <footer>
+      <p>Mohon menunggu hingga nomor dipanggil</p>
+      <time datetime="{{.WaktuISO}}">{{.WaktuCetak}}</time>
+    </footer>
+  </article>
+</body>
+</html>
