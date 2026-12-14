@@ -969,6 +969,106 @@
         ]
       }
     },
+    "/api/v1/antrean/check-in": {
+      "post": {
+        "summary": "Check-in dan terbitkan nomor antrean",
+        "description": "Gunakan satu field code untuk hasil scan maupun kode manual pendaftaran. Field lama barcode_token dan manual_code masih didukung. Check-in tersedia pada tanggal kunjungan sesuai waktu Asia/Jakarta.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "Hasil scan barcode atau kode manual pendaftaran"
+                  },
+                  "barcode_token": {
+                    "type": "string",
+                    "description": "Field lama untuk hasil scan"
+                  },
+                  "manual_code": {
+                    "type": "string",
+                    "description": "Field lama untuk kode manual"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "code"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "description": "Token barcode atau kode manual",
+                        "pattern": "^([0-9a-f]{48}|[A-Za-z0-9]{8})$",
+                        "example": "AB12CD34"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "barcode_token"
+                    ],
+                    "properties": {
+                      "barcode_token": {
+                        "type": "string",
+                        "description": "Token barcode 48 karakter heksadesimal",
+                        "pattern": "^[0-9a-f]{48}$",
+                        "example": "0123456789abcdef0123456789abcdef0123456789abcdef"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "manual_code"
+                    ],
+                    "properties": {
+                      "manual_code": {
+                        "type": "string",
+                        "description": "Kode manual 8 karakter alfanumerik",
+                        "pattern": "^[A-Za-z0-9]{8}$",
+                        "example": "AB12CD34"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "code": "AB12CD34"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil. Nomor antrean tersedia di data[].nomorAntrean."
+          },
+          "400": {
+            "description": "Kode check-in tidak valid atau lebih dari satu kode dikirim"
+          },
+          "401": {
+            "description": "Login petugas diperlukan"
+          },
+          "403": {
+            "description": "Akun petugas tidak berwenang"
+          },
+          "404": {
+            "description": "Pendaftaran tidak ditemukan"
+          },
+          "409": {
+            "description": "Pendaftaran tidak berlaku hari ini atau kode gerai belum diatur"
+          }
+        }
+      }
+    },
     "/api/v1/barcode/scan": {
       "post": {
         "summary": "POST /api/v1/barcode/scan",

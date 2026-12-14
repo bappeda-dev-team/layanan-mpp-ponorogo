@@ -19,11 +19,24 @@ func (s Store) Register(r *gin.Engine, clock func() time.Time) {
 	date := func(now time.Time) string { return now.In(jakarta).Format(time.DateOnly) }
 	r.POST("/api/v1/antrean/check-in", staff, func(c *gin.Context) {
 		var input struct {
+			Code    string `json:"code"`
 			Barcode string `json:"barcode_token"`
 			Manual  string `json:"manual_code"`
 		}
 		if !httpinput.Bind(c, &input) {
 			return
+		}
+		if input.Code != "" {
+			if input.Barcode != "" || input.Manual != "" {
+				apiresponse.Fail(c, apperror.BadRequest("Kirim hanya satu kode check-in"))
+				return
+			}
+			code := strings.TrimSpace(input.Code)
+			if len(code) == 48 {
+				input.Barcode = code
+			} else {
+				input.Manual = code
+			}
 		}
 		input.Manual = strings.ToUpper(strings.TrimSpace(input.Manual))
 		hash := ""
@@ -32,7 +45,7 @@ func (s Store) Register(r *gin.Engine, clock func() time.Time) {
 			hash = registration.Hash(input.Barcode)
 		case input.Barcode == "" && len(input.Manual) == 8 && strings.Trim(input.Manual, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") == "":
 		default:
-			apiresponse.Fail(c, apperror.BadRequest("Kirim satu barcode_token atau manual_code yang valid"))
+			apiresponse.Fail(c, apperror.BadRequest("Kirim satu kode check-in yang valid pada field code, barcode_token, atau manual_code"))
 			return
 		}
 		actor, _ := identity.FromContext(c.Request.Context())
