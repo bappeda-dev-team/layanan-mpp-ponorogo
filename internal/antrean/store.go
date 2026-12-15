@@ -13,7 +13,8 @@ import (
 )
 
 type Store struct {
-	DB *sqlx.DB
+	DB                  *sqlx.DB
+	AllowOffDateCheckIn bool
 }
 
 type Ticket struct {
@@ -71,7 +72,7 @@ func (s Store) checkIn(ctx context.Context, actor identity.Principal, barcodeHas
 	if len(counters) == 0 {
 		return nil, apperror.NotFound("Pendaftaran tidak ditemukan")
 	}
-	if date == nil || *date != day || status == "canceled" {
+	if status == "canceled" || date == nil || (!s.AllowOffDateCheckIn && *date != day) {
 		return nil, apperror.Conflict("Pendaftaran tidak berlaku untuk check-in hari ini")
 	}
 

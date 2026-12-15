@@ -115,6 +115,21 @@ func TestAntreanLoket(t *testing.T) {
 	if err != nil || len(events) != 6 || events[0].Status != "check_in" || events[3].Status != "called" || events[5].Status != "completed" || !events[0].WaktuDaftar.Before(events[0].Waktu) {
 		t.Fatalf("history: %+v %v", events, err)
 	}
+	create("off-date", "2026-12-08")
+	if _, err := store.checkIn(ctx, super, "off-date", "", day, now); err == nil {
+		t.Fatal("default check-in accepted a different visit date")
+	}
+	testingStore := Store{DB: db, AllowOffDateCheckIn: true}
+	tickets, err := testingStore.checkIn(ctx, super, "off-date", "", day, now)
+	if err != nil || len(tickets) != 1 || tickets[0].Nomor != "DK-003" {
+		t.Fatalf("off-date testing check-in: %+v, %v", tickets, err)
+	}
+	create("canceled", "2026-12-08")
+	exec("UPDATE pendaftaran SET status='canceled' WHERE id='canceled'")
+	if _, err := testingStore.checkIn(ctx, super, "canceled", "", day, now); err == nil {
+		t.Fatal("testing check-in accepted a canceled registration")
+	}
+
 	create("tomorrow", "2026-12-08")
 	issue("tomorrow", "2026-12-08", "DK-001")
 }

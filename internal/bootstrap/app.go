@@ -141,7 +141,7 @@ func Run() {
 	userHandler.Handler{Service: userAuth, Basic: basic}.Register(r)
 	h := handler.Handler{Service: service.Service{Repo: repository.Repository{DB: db}, Now: time.Now}}
 	h.Register(r)
-	antrean.Store{DB: db}.Register(r, time.Now)
+	antrean.Store{DB: db, AllowOffDateCheckIn: os.Getenv("DEV_ALLOW_OFF_DATE_CHECK_IN") == "true"}.Register(r, time.Now)
 	auth.Register(r)
 	ossimport.Handler{DB: db}.Register(r)
 	jadwalHandler.Handler{Service: jadwalService.Service{Repo: jadwalRepo.Repository{DB: db}, Now: time.Now}}.Register(r)
