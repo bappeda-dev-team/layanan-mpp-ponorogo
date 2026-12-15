@@ -30,7 +30,7 @@ type Service struct {
 	StatusJenis    string  `json:"status_jenis" db:"status_jenis"`
 	Catatan        *string `json:"catatan" db:"catatan"`
 	Deskripsi      string  `json:"deskripsi" db:"deskripsi"`
-	EstimasiDurasi *int    `json:"estimasi_durasi" db:"estimasi_durasi"`
+	EstimasiDurasi *string `json:"estimasi_durasi" db:"estimasi_durasi"`
 	IsAktif        bool    `json:"is_aktif" db:"is_aktif"`
 
 	Jadwal      json.RawMessage `json:"jadwal" db:"jadwal"`

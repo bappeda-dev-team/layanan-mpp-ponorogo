@@ -29,11 +29,24 @@ func lockOwnedType(ctx context.Context, tx *sqlx.Tx, key string) error {
 	return err
 }
 func touchType(ctx context.Context, tx *sqlx.Tx, key string) error {
-	if _, err := tx.ExecContext(ctx, "UPDATE pengajuan_katalog SET status='superseded' WHERE jenis_id=$1 AND status='pending'", key); err != nil {
+	result, err := tx.ExecContext(ctx, `
+		UPDATE jenis_layanan j SET revision=revision+1,status_verifikasi='draft'
+		WHERE j.id=$1 AND NOT EXISTS (
+			SELECT 1 FROM pengajuan_katalog p
+			WHERE p.jenis_id=j.id AND p.revision=j.revision AND p.status='pending'
+		)
+	`, key)
+	if err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, "UPDATE jenis_layanan SET revision=revision+1,status_verifikasi='draft' WHERE id=$1", key)
-	return err
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return apperror.Conflict("Layanan ini sudah diajukan, tunggu verifikasi dari Super Admin")
+	}
+	return nil
 }
 func (r Repository) readable(ctx context.Context, key string) error {
 	manage, scope := id.Manager(ctx)

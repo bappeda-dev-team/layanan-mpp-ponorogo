@@ -16,7 +16,7 @@ type serviceByTypeResponse struct {
 	StatusJenis    string          `json:"statusJenis"`
 	Layanan        string          `json:"layanan"`
 	Deskripsi      string          `json:"deskripsi"`
-	EstimasiDurasi *int            `json:"estimasiDurasi"`
+	EstimasiDurasi *string         `json:"estimasiDurasi"`
 	IsAktif        bool            `json:"isAktif"`
 	Persyaratan    json.RawMessage `json:"persyaratan"`
 	Jadwal         json.RawMessage `json:"jadwal"`

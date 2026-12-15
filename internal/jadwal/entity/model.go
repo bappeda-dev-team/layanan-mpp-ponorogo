@@ -6,9 +6,9 @@ import (
 )
 
 type Layanan struct {
-	ID     string `json:"id"`
-	Nama   string `json:"layanan"`
-	Durasi *int   `json:"estimasiDurasi"`
+	ID     string  `json:"id"`
+	Nama   string  `json:"layanan"`
+	Durasi *string `json:"estimasiDurasi"`
 }
 type Jenis struct {
 	ID      string             `json:"id"`

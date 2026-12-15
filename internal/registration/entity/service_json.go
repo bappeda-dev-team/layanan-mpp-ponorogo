@@ -7,14 +7,26 @@ func (s *Service) UnmarshalJSON(b []byte) error {
 	type plain Service
 	var v struct {
 		plain
-		LegacyNama  string `json:"nama"`
-		LegacyJenis string `json:"jenis"`
-		LegacyIP    string `json:"ipp_id"`
+		Duration    json.RawMessage `json:"estimasi_durasi"`
+		LegacyNama  string          `json:"nama"`
+		LegacyJenis string          `json:"jenis"`
+		LegacyIP    string          `json:"ipp_id"`
 	}
 	if err := json.Unmarshal(b, &v); err != nil {
 		return err
 	}
 	*s = Service(v.plain)
+	if len(v.Duration) > 0 && string(v.Duration) != "null" {
+		var duration string
+		if err := json.Unmarshal(v.Duration, &duration); err != nil {
+			var legacy json.Number
+			if err := json.Unmarshal(v.Duration, &legacy); err != nil {
+				return err
+			}
+			duration = legacy.String()
+		}
+		s.EstimasiDurasi = &duration
+	}
 	if s.Nama == "" {
 		s.Nama = v.LegacyNama
 	}

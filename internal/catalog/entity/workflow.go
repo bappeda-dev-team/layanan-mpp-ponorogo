@@ -6,7 +6,7 @@ type CreateServiceInput struct {
 	JenisID     string          `json:"jenis_id"`
 	Nama        string          `json:"layanan"`
 	Deskripsi   string          `json:"deskripsi"`
-	Estimasi    *int            `json:"estimasi_durasi"`
+	Estimasi    *string         `json:"estimasi_durasi"`
 	Persyaratan json.RawMessage `json:"persyaratan"`
 	Standar     json.RawMessage `json:"standar_pelayanan"`
 }
@@ -15,7 +15,7 @@ type ServiceInput struct {
 	JenisID     string          `json:"jenis_id"`
 	Nama        string          `json:"layanan"`
 	Deskripsi   string          `json:"deskripsi"`
-	Estimasi    *int            `json:"estimasi_durasi"`
+	Estimasi    *string         `json:"estimasi_durasi"`
 	Persyaratan json.RawMessage `json:"persyaratan"`
 	Standar     json.RawMessage `json:"standar_pelayanan"`
 	Aktif       *bool           `json:"is_aktif"`

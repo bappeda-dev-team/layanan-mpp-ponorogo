@@ -46,21 +46,17 @@ func scanRows(rows *sqlx.Rows) ([]row, error) {
 }
 
 func (h Handler) list(c *gin.Context) {
-	var period string
-	if month, present := c.GetQuery("bulan"); present {
-		var ok bool
-		period, ok = parseMonth(month)
-		if !ok {
-			invalidMonth(c)
-			return
-		}
+	period, ok := parseMonth(c.Query("bulan"))
+	if !ok {
+		invalidMonth(c)
+		return
 	}
 	rows, err := h.DB.QueryxContext(c.Request.Context(), `
 		WITH latest AS (SELECT max(period) AS period FROM oss_import_months)
 		SELECT r.id, r.sheet_name, r.row_number, r.cell_values,
 		       to_char(r.period, 'YYYY-MM'), r.period = latest.period
 		FROM oss_import_rows r CROSS JOIN latest
-		WHERE r.period = COALESCE(NULLIF($1, '')::date, latest.period)
+		WHERE r.period = $1::date
 		ORDER BY r.id
 	`, period)
 	if err != nil {
@@ -88,7 +84,7 @@ func (h Handler) list(c *gin.Context) {
 		apiresponse.Fail(c, err)
 		return
 	}
-	if month == nil && period != "" {
+	if month == nil {
 		apiresponse.Write(c, http.StatusNotFound, "Data OSS untuk bulan tersebut tidak ditemukan", nil)
 		return
 	}

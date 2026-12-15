@@ -12,6 +12,7 @@ import (
 	"mpp-be-consent/pkg/apperror"
 	"mpp-be-consent/pkg/httpinput"
 	"strconv"
+	"strings"
 )
 
 type Handler struct{ Service service.Service }
@@ -42,6 +43,24 @@ func (h Handler) Register(r *gin.Engine) {
 			return
 		}
 		Reply(c, 201, "Pendaftaran berhasil", out)
+	})
+	v.GET("/pendaftaran/detail", func(c *gin.Context) {
+		code := strings.TrimSpace(c.GetHeader("X-Registration-Code"))
+		var out entity.Registration
+		var err error
+		switch len(code) {
+		case 48:
+			out, err = h.Service.Scan(c.Request.Context(), code)
+		case 8:
+			out, err = h.Service.ScanManual(c.Request.Context(), code)
+		default:
+			err = apperror.BadRequest("Kirim hasil scan barcode atau kode manual pada header X-Registration-Code")
+		}
+		if err != nil {
+			failure(c, err)
+			return
+		}
+		Reply(c, 200, "Berhasil", out)
 	})
 	v.POST("/pendaftaran/batal", func(c *gin.Context) {
 		var req struct {

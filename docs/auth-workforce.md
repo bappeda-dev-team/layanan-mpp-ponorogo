@@ -74,7 +74,7 @@ Rekap /admin/absensi memuat nama pegawai, tanggal, penugasan, shift, loket/nomor
 ## SOP pengajuan satu paket katalog
 
 1. Admin IPP melengkapi jenis, jadwal, layanan, persyaratan dan standar.
-2. Semua perubahan jenis/kuota/catatan/jadwal/layanan/persyaratan/standar menambah revision, menandai seluruh paket draft, dan men-supersede pengajuan pending lama. Paket segera hilang dari publik. Tidak ada publikasi otomatis setelah save.
+2. Perubahan jenis, kuota, catatan, jadwal, layanan, persyaratan, dan standar ditolak dengan HTTP 409 selama revisi sedang menunggu keputusan Super Admin. Di luar masa verifikasi, perubahan menambah revision, mengembalikan paket ke draft, dan menyembunyikannya dari publik sampai disetujui kembali.
 3. POST /jenis-layanan/:id/submit adalah tombol pengajuan terpisah. Paket harus memiliki jadwal dan minimal satu layanan aktif; layanan aktif harus mempunyai persyaratan dan standar object tidak kosong. Seed standar ringkas KTP tetap didukung, begitu pula standar 14 komponen PDF. Kelengkapan substantif diperiksa Super Admin.
 4. Pengajuan menyimpan snapshot immutable seluruh jenis, jadwal, dan layanan beserta revision/submittedBy/submittedAt. Revisi yang sama tidak boleh diajukan dua kali. Setelah reject, edit dahulu sebelum resubmit.
 5. GET /admin/katalog: pengelola melihat semua status; Admin IPP miliknya saja, Super Admin semua. GET /admin/pengajuan menyertakan snapshot, revision, status dan catatan historis (200 terakhir).

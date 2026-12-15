@@ -36,7 +36,7 @@ func (s WorkflowService) now() time.Time {
 func normalize(v entity.ServiceInput) (entity.ServiceInput, error) {
 	v.Nama = strings.TrimSpace(v.Nama)
 	v.Deskripsi = strings.TrimSpace(v.Deskripsi)
-	if v.JenisID == "" || v.Nama == "" || len(v.Nama) > 255 || len(v.Deskripsi) > 4000 || (v.Estimasi != nil && *v.Estimasi < 0) {
+	if v.JenisID == "" || v.Nama == "" || len(v.Nama) > 255 || len(v.Deskripsi) > 4000 {
 		return v, apperror.BadRequest("Jenis, nama layanan, deskripsi atau estimasi tidak valid")
 	}
 	for _, field := range []*json.RawMessage{&v.Persyaratan, &v.Standar} {
