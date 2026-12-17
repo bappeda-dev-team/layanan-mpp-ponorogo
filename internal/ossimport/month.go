@@ -1,6 +1,7 @@
 package ossimport
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -51,44 +52,48 @@ func (h Handler) list(c *gin.Context) {
 		invalidMonth(c)
 		return
 	}
-	rows, err := h.DB.QueryxContext(c.Request.Context(), `
+	items, active, err := h.monthRows(c.Request.Context(), period)
+	if err != nil {
+		apiresponse.Fail(c, err)
+		return
+	}
+	if len(items) == 0 {
+		monthNotFound(c)
+		return
+	}
+	apiresponse.Write(c, http.StatusOK, "Data OSS berhasil dibaca", gin.H{"bulan": period[:7], "active": active, "rows": presentRows(items)})
+}
+
+func monthNotFound(c *gin.Context) {
+	apiresponse.Write(c, http.StatusNotFound, "Data OSS untuk bulan tersebut tidak ditemukan", nil)
+}
+
+func (h Handler) monthRows(ctx context.Context, period string) ([]row, bool, error) {
+	rows, err := h.DB.QueryxContext(ctx, `
 		WITH latest AS (SELECT max(period) AS period FROM oss_import_months)
-		SELECT r.id, r.sheet_name, r.row_number, r.cell_values,
-		       to_char(r.period, 'YYYY-MM'), r.period = latest.period
+		SELECT r.id, r.sheet_name, r.row_number, r.cell_values, r.period = latest.period
 		FROM oss_import_rows r CROSS JOIN latest
 		WHERE r.period = $1::date
 		ORDER BY r.id
 	`, period)
 	if err != nil {
-		apiresponse.Fail(c, err)
-		return
+		return nil, false, err
 	}
 	defer rows.Close()
 	items := []row{}
-	var month *string
 	var active bool
 	for rows.Next() {
 		var item row
 		var values []byte
-		if err := rows.Scan(&item.ID, &item.Sheet, &item.RowNumber, &values, &month, &active); err != nil {
-			apiresponse.Fail(c, err)
-			return
+		if err := rows.Scan(&item.ID, &item.Sheet, &item.RowNumber, &values, &active); err != nil {
+			return nil, false, err
 		}
 		if err := json.Unmarshal(values, &item.Values); err != nil {
-			apiresponse.Fail(c, err)
-			return
+			return nil, false, err
 		}
 		items = append(items, item)
 	}
-	if err := rows.Err(); err != nil {
-		apiresponse.Fail(c, err)
-		return
-	}
-	if month == nil {
-		apiresponse.Write(c, http.StatusNotFound, "Data OSS untuk bulan tersebut tidak ditemukan", nil)
-		return
-	}
-	apiresponse.Write(c, http.StatusOK, "Data OSS berhasil dibaca", gin.H{"bulan": month, "active": active, "rows": presentRows(items)})
+	return items, active, rows.Err()
 }
 
 func (h Handler) deleteMonth(c *gin.Context) {

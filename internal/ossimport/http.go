@@ -24,6 +24,7 @@ func (h Handler) Register(r *gin.Engine) {
 	g := r.Group("/api/v1/admin/oss", httpserver.Only(id.AdminIPP))
 	g.POST("/import", h.upload)
 	g.GET("", h.list)
+	g.GET("/download", h.download)
 	g.DELETE("", h.deleteMonth)
 	g.PUT("/rows/:id/tanggal-terbit", h.issue)
 }

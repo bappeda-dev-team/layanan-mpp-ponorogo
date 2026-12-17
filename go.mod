@@ -5,12 +5,14 @@ go 1.25.0
 require (
 	github.com/boombuler/barcode v1.0.2
 	github.com/gin-gonic/gin v1.12.0
+	github.com/go-pdf/fpdf v0.9.0
 	github.com/jackc/pgx/v5 v5.7.6
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/joho/godotenv v1.5.1
 	github.com/redis/go-redis/v9 v9.17.0
 	github.com/xuri/excelize/v2 v2.10.0
 	golang.org/x/crypto v0.48.0
+	golang.org/x/image v0.30.0
 )
 
 require (
